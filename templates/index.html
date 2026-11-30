@@ -21,11 +21,17 @@
         <!-- 추천 물품 카드 리스트 -->
         <div class="grid">
             {% for item in items %}
-            <div class="card">
-                <div class="img-placeholder">이미지</div>
-                <div><strong>{{ item.name }}</strong></div>
-                <div>일당 {{ item.price }}</div>
-            </div>
+            <a href="/items/{{ item.id }}" style="text-decoration: none; color: #000; width: 30%;">
+                <div class="card" style="width: auto;">
+                    {% if item.image_filename %}
+                    <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" style="width: 100%; height: 120px; object-fit: cover; margin-bottom: 10px;">
+                    {% else %}
+                    <div class="img-placeholder">이미지</div>
+                    {% endif %}
+                    <div><strong>[{{ item.status }}] {{ item.name }}</strong></div>
+                    <div>일당 {{ item.price }}</div>
+                </div>
+            </a>
             {% endfor %}
         </div>
     </div>

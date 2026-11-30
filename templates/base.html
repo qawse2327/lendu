@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <title>빌려대학 (LENDU)</title>
     <style>
-        /* 꾸미기 없음 - 와이어프레임 영역 구분용 최소 선 */
         body { font-family: sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; }
         header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
         nav a { margin-left: 15px; text-decoration: none; color: #000; font-weight: bold; }
@@ -25,9 +24,11 @@
             <a href="/manage">거래 관리</a>
             <a href="/mypage">마이페이지</a>
             {% if current_user.is_logged_in %}
-                <a href="/logout" onclick="return confirm('로그아웃 하시겠습니까?');">로그아웃 ({{ current_user.name }})</a>
+            <span><strong>[{{ current_user.name }}]</strong></span>
+            <a href="/logout">로그아웃</a>
             {% else %}
-                <a href="/login">로그인</a>
+            <a href="/login">로그인</a>
+            <a href="/signup">회원가입</a>
             {% endif %}
         </nav>
     </header>
