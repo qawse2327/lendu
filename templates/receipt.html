@@ -27,6 +27,9 @@
         <div style="display: flex; justify-content: space-between;">
             <span>안전 보증금 (정상 반납 시 환급):</span><span>{{ "{:,}".format(trade.deposit) }}원</span>
         </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>결제 수단 (출금 계좌):</span><strong>{{ trade.payment_method or '계좌이체' }}</strong>
+        </div>
         <div style="display: flex; justify-content: space-between; font-size: 18px; margin-top: 10px; border-top: 1px solid #000; padding-top: 10px;">
             <strong>총 결제 금액:</strong><strong>{{ "{:,}".format(trade.rental_fee + trade.deposit) }}원</strong>
         </div>

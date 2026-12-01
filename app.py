@@ -84,6 +84,11 @@ def ensure_columns():
     if "email" not in user_cols:
         db.session.execute(text("ALTER TABLE user ADD COLUMN email VARCHAR(100) DEFAULT ''"))
 
+    # Trade 테이블 보정
+    trade_cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(trade)")).fetchall()}
+    if "payment_method" not in trade_cols:
+        db.session.execute(text("ALTER TABLE trade ADD COLUMN payment_method VARCHAR(100) DEFAULT ''"))
+
     db.session.commit()
 
 
@@ -580,12 +585,41 @@ def payment(trade_id):
     trade = Trade.query.get_or_404(trade_id)
 
     if request.method == "POST":
+        account_mode = (request.form.get("account_mode") or "").strip()
+        payment_method = ""
+
+        if account_mode == "saved":
+            db_user = User.query.filter_by(user_id=user["user_id"]).first()
+            saved_account = (db_user.account if db_user else "").strip()
+            if not saved_account:
+                return render_template("payment.html", trade=trade.to_dict(user["name"]), payment_error="등록된 결제 / 정산 계좌가 없습니다.")
+            parts = saved_account.split(maxsplit=1)
+            bank_name = parts[0] if parts else ""
+            account_number = re.sub(r"[^0-9]", "", parts[1] if len(parts) > 1 else "")
+            if not bank_name or not account_number:
+                return render_template("payment.html", trade=trade.to_dict(user["name"]), payment_error="등록된 계좌 형식이 올바르지 않습니다.")
+            payment_method = f"{bank_name} {account_number[:6]}{'*' * max(0, len(account_number) - 6)}"
+
+        elif account_mode == "new":
+            bank_name = (request.form.get("bank_name") or "").strip()
+            account_number = re.sub(r"[^0-9]", "", request.form.get("account_number") or "")
+            if not bank_name or not account_number:
+                return render_template("payment.html", trade=trade.to_dict(user["name"]), payment_error="은행과 유효한 계좌번호를 입력해주세요.")
+            payment_method = f"{bank_name} {account_number[:6]}{'*' * max(0, len(account_number) - 6)}"
+            if request.form.get("save_as_default"):
+                db_user = User.query.filter_by(user_id=user["user_id"]).first()
+                if db_user:
+                    db_user.account = f"{bank_name} {account_number}"
+        else:
+            return render_template("payment.html", trade=trade.to_dict(user["name"]), payment_error="결제 계좌를 선택해주세요.")
+
+        trade.payment_method = payment_method
         trade.status = "결제완료"
         sync_post_status(trade)
         db.session.add(ChatMessage(
             trade_id=trade.id,
             sender="시스템",
-            text=f"[결제 완료] 총 {(trade.rental_fee + trade.deposit):,}원(대여료 {trade.rental_fee:,}원 + 보증금 {trade.deposit:,}원) 에스크로 결제가 완료되었습니다."
+            text=f"[결제 완료] 총 {(trade.rental_fee + trade.deposit):,}원 에스크로 결제가 완료되었습니다."
         ))
         db.session.commit()
         return redirect(url_for("payment_receipt", trade_id=trade_id))
@@ -732,11 +766,32 @@ def mypage_account():
 def mypage_profile():
     user_info = get_current_user()
     user_obj = User.query.filter_by(user_id=user_info["user_id"]).first_or_404()
+
+    old_name = user_obj.name
+    new_name = (request.form.get("name") or old_name).strip()
+    user_obj.name = new_name
     user_obj.email = (request.form.get("email") or user_obj.email).strip()
     user_obj.univ = (request.form.get("univ") or user_obj.univ).strip()
     student_id = (request.form.get("student_id") or "").strip()
     if student_id.isdigit():
         user_obj.student_id = student_id
+
+    if new_name and new_name != old_name:
+        for item in SupplyItem.query.filter_by(owner=old_name).all():
+            item.owner = new_name
+        for post in RequestPost.query.filter_by(writer=old_name).all():
+            post.writer = new_name
+        for trade in Trade.query.filter(Trade.requester_name == old_name).all():
+            trade.requester_name = new_name
+        for trade in Trade.query.filter(Trade.owner_name == old_name).all():
+            trade.owner_name = new_name
+        for review in Review.query.filter_by(target_user=old_name).all():
+            review.target_user = new_name
+        for wishlist in Wishlist.query.filter_by(user_name=old_name).all():
+            wishlist.user_name = new_name
+        for chat in ChatMessage.query.filter_by(sender=old_name).all():
+            chat.sender = new_name
+
     db.session.commit()
     return redirect(url_for("mypage"))
 

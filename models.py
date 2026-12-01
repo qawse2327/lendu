@@ -34,6 +34,7 @@ class Trade(db.Model):
     rental_fee = db.Column(db.Integer, default=0)
     deposit = db.Column(db.Integer, default=0)
     status = db.Column(db.String(30), default="요청됨")
+    payment_method = db.Column(db.String(100), default="")
 
     def to_dict(self, current_name):
         other = self.requester_name if current_name == self.owner_name else self.owner_name
@@ -52,6 +53,7 @@ class Trade(db.Model):
             "rental_fee": self.rental_fee,
             "deposit": self.deposit,
             "status": self.status,
+            "payment_method": self.payment_method,
         }
 
 class ChatMessage(db.Model):

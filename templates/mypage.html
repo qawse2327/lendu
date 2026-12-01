@@ -14,13 +14,20 @@
             <div style="font-size: 13px; margin: 5px 0;">[{{ current_user.univ }} · 학번 인증 완료]</div>
             <div style="font-size: 14px; font-weight: bold; margin-bottom: 15px;">캠퍼스 매너점수 : {{ current_user.manner_score }} / 5.0</div>
 
-            <button onclick="alert('프로필 수정 모달 예정')" style="width: 100%; margin-bottom: 15px;">프로필 수정</button>
+            <button type="button" onclick="openProfileModal()" style="width: 100%; margin-bottom: 15px;">프로필 수정</button>
             <hr>
             <div style="font-size: 13px; margin: 10px 0;">
                 빌려준 횟수: <strong>{{ current_user.lend_count }}회</strong> | 빌린 횟수: <strong>{{ current_user.borrow_count }}회</strong>
             </div>
-            <div style="font-size: 12px; color: #444;">
-                정산 계좌: {{ current_user.account }}
+            <div style="font-size: 12px; color: #444; margin-top: 8px;">
+                <strong>결제 / 정산 계좌</strong><br>
+                {% if current_user.account %}
+                등록됨: {{ current_user.account }}<br>
+                <a href="/mypage/account"><button type="button" style="margin-top:6px;">계좌 변경</button></a>
+                {% else %}
+                미등록<br>
+                <a href="/mypage/account"><button type="button" style="margin-top:6px;">계좌 등록</button></a>
+                {% endif %}
             </div>
         </div>
 
@@ -150,10 +157,36 @@
         </div>
     </div>
 
+    <!-- 프로필 수정 모달 (추가된 부분) -->
+    <div id="profileEditModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4);">
+        <div class="box" style="max-width:420px; margin:120px auto; background:#fff;">
+            <h3>프로필 수정</h3>
+            <form method="POST" action="/mypage/profile">
+                <label>이름 / 닉네임</label><br>
+                <input type="text" name="name" value="{{ current_user.name }}" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
+                <label>소속 학교</label><br>
+                <input type="text" name="univ" value="{{ current_user.univ }}" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
+                <label>학번</label><br>
+                <input type="text" name="student_id" value="{{ current_user.student_id }}" pattern="[0-9]+" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
+                <label>이메일</label><br>
+                <input type="email" name="email" value="{{ current_user.email }}" style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
+                <button type="submit" style="font-weight:bold;">저장</button>
+                <button type="button" onclick="closeProfileModal()">취소</button>
+            </form>
+        </div>
+    </div>
+
     <script>
         function showTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
             document.getElementById(tabId).style.display = 'block';
+        }
+
+        function openProfileModal() {
+            document.getElementById('profileEditModal').style.display = 'block';
+        }
+        function closeProfileModal() {
+            document.getElementById('profileEditModal').style.display = 'none';
         }
     </script>
 {% endblock %}

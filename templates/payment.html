@@ -16,16 +16,57 @@
             </div>
         </div>
 
+        {% if payment_error %}<p style="color: red;">{{ payment_error }}</p>{% endif %}
         <h3>결제 수단 선택</h3>
         <div style="margin-bottom: 20px;">
-            <label><input type="radio" name="pay_method" value="card" checked> 신용/체크카드</label><br><br>
-            <label><input type="radio" name="pay_method" value="pay"> 간편결제(페이)</label><br><br>
-            <label><input type="radio" name="pay_method" value="bank"> 계좌이체</label>
+            <p><strong>입금자명:</strong> {{ current_user.name }}</p>
+
+            {% if current_user.account %}
+            <label style="display:block; margin-bottom:10px;">
+                <input type="radio" name="account_mode" value="saved" checked onchange="toggleAccountMode()">
+                등록 계좌로 결제: {{ current_user.account }}
+            </label>
+            {% endif %}
+
+            <label style="display:block; margin-bottom:10px;">
+                <input type="radio" name="account_mode" value="new" {% if not current_user.account %}checked{% endif %} onchange="toggleAccountMode()">
+                새 계좌 직접 입력
+            </label>
+
+            <div id="newAccountFields" style="display:{% if current_user.account %}none{% else %}block{% endif %}; border-top:1px dashed #ccc; padding-top:12px;">
+                <label>은행 선택</label><br>
+                <select id="bankName" name="bank_name" style="padding:8px; width:100%; margin:6px 0 12px;">
+                    <option value="">은행 선택</option>
+                    <option value="신한은행">신한은행</option>
+                    <option value="KB국민은행">KB국민은행</option>
+                    <option value="카카오뱅크">카카오뱅크</option>
+                    <option value="토스뱅크">토스뱅크</option>
+                    <option value="우리은행">우리은행</option>
+                    <option value="하나은행">하나은행</option>
+                    <option value="NH농협은행">NH농협은행</option>
+                </select>
+                <label>계좌번호</label><br>
+                <input id="accountNumber" type="text" name="account_number" placeholder="하이픈 없이 입력 가능" style="padding:8px; width:100%; margin-top:6px; box-sizing:border-box;">
+                <label style="display:block; margin-top:10px;"><input type="checkbox" name="save_as_default"> 이 계좌를 마이페이지 기본 계좌로 저장</label>
+            </div>
         </div>
+
+        <label style="display: block; margin-bottom: 12px;"><input type="checkbox" required> 에스크로 결제 및 보증금 보류/환급 조건에 동의합니다.</label>
 
         <button type="submit" style="font-weight: bold; padding: 10px 20px; width: 100%;">결제 완료하기</button>
         <div style="margin-top: 10px; text-align: center;">
             <a href="/manage"><button type="button">돌아가기</button></a>
         </div>
     </form>
+
+    {% if current_user.account %}
+    <script>
+        function toggleAccountMode() {
+            const selected = document.querySelector('input[name="account_mode"]:checked');
+            if (!selected) return;
+            document.getElementById('newAccountFields').style.display = selected.value === 'new' ? 'block' : 'none';
+        }
+        toggleAccountMode();
+    </script>
+    {% endif %}
 {% endblock %}
