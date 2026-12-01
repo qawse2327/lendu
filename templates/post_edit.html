@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="box" style="max-width: 600px; margin: 30px auto;">
+    <h2>{{ "공급 물품 수정" if post_type == "supply" else "요청 글 수정" }}</h2>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div style="margin-bottom: 12px;">
+            <label>카테고리</label><br>
+            <select name="category" style="width: 100%; padding: 8px;">
+                {% for cat in ['전공서적', '전자기기', '생활/취미'] %}
+                <option value="{{ cat }}" {{ 'selected' if post.category == cat else '' }}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>{{ "물품명" if post_type == "supply" else "요청 제목" }}</label><br>
+            <input type="text" name="title" value="{{ post.name if post_type == 'supply' else post.title }}" required style="width: 96%; padding: 8px;">
+        </div>
+
+        {% if post_type == "supply" %}
+        <div style="margin-bottom: 12px;">
+            <label>1일 대여료 (원)</label><br>
+            <input type="number" name="price" value="{{ post.price }}" required style="width: 96%; padding: 8px;">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>희망 거래 장소</label><br>
+            <input type="text" name="place" value="{{ post.place }}" required style="width: 96%; padding: 8px;">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>물품 사진 변경 (선택)</label><br>
+            {% if post.image_filename %}
+            <img src="/static/uploads/{{ post.image_filename }}" alt="현재 사진" style="width: 120px; height: 90px; object-fit: cover; display: block; margin: 6px 0;">
+            {% endif %}
+            <input type="file" name="image" accept="image/*">
+        </div>
+        {% endif %}
+
+        <div style="margin-bottom: 16px;">
+            <label>상세 설명</label><br>
+            <textarea name="content" rows="5" required style="width: 96%; padding: 8px;">{{ post.desc if post_type == 'supply' else post.content }}</textarea>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" style="flex: 1; padding: 10px; font-weight: bold;">수정 저장</button>
+            <a href="{{ '/items/' ~ post.id if post_type == 'supply' else '/requests/' ~ post.id }}" style="flex: 1;">
+                <button type="button" style="width: 100%; padding: 10px;">취소</button>
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

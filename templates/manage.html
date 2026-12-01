@@ -1,133 +1,171 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>거래 관리 (채팅 및 거래 진행 현황)</h2>
+    <h2>거래 관리 및 1:1 채팅</h2>
+
+    {% set ns = namespace(current_trade=None) %}
+    {% for t in trades %}
+        {% if t.id == selected_id %}
+            {% set ns.current_trade = t %}
+        {% endif %}
+    {% endfor %}
 
     <div style="display: flex; gap: 20px; align-items: flex-start;">
-        
-        <!-- 왼쪽: 1:1 채팅 영역 -->
-        <div class="box" style="width: 40%;">
-            <h3>1:1 채팅 (조건 조율)</h3>
-            <div style="border: 1px solid #ccc; height: 280px; overflow-y: auto; padding: 10px; margin-bottom: 10px; background: #fafafa;">
-                {% if not chats %}
-                    <p style="color: #888; font-size: 13px;">대화 내역이 없습니다.</p>
-                {% endif %}
-                {% for chat in chats %}
-                <div style="margin-bottom: 10px; text-align: {{ 'right' if chat.sender == current_user.name else 'left' }};">
-                    <div style="font-size: 11px; color: #666;">{{ chat.sender }}</div>
-                    <span style="display: inline-block; border: 1px solid #000; padding: 6px 10px; background: {{ '#eee' if chat.sender == current_user.name else '#fff' }};">
-                        {{ chat.text }}
-                    </span>
-                </div>
-                {% endfor %}
-            </div>
-            {% if selected_id %}
-            <form method="POST" style="display: flex; gap: 5px;">
-                <input type="hidden" name="trade_id" value="{{ selected_id }}">
-                <input type="text" name="message" placeholder="대여일, 가격, 장소 조건 조율..." required style="flex-grow: 1; padding: 6px;">
-                <button type="submit">전송</button>
-            </form>
-            {% endif %}
-        </div>
-
-        <!-- 오른쪽: 받은 요청 및 거래 진행 상태 -->
-        <div class="box" style="width: 60%;">
-            <h3>받은 요청 및 진행 중인 거래</h3>
-
+        <!-- 왼쪽: 내 거래 목록 -->
+        <div class="box" style="width: 34%; padding: 15px;">
+            <h3 style="margin-top: 0;">내 거래 목록 ({{ trades|length }}건)</h3>
             {% if not trades %}
-                <p>현재 진행 중인 요청이나 거래가 없습니다.</p>
+            <p style="font-size: 13px; color: #666;">진행 중인 거래가 없습니다.</p>
             {% endif %}
 
             {% for t in trades %}
-            <div style="border: 2px solid {{ '#000' if t.id == selected_id else '#ccc' }}; padding: 15px; margin-bottom: 15px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-size: 12px; font-weight: bold;">[{{ t.type }}]</span>
-                    <span style="border: 1px solid #000; padding: 2px 8px; font-size: 12px;">상태: <strong>{{ t.status }}</strong></span>
+            <a href="/manage?trade_id={{ t.id }}" style="text-decoration: none; color: #000; display: block;">
+                <div style="border: {{ '2px solid #000' if t.id == selected_id else '1px solid #ccc' }}; background: {{ '#f0f4ff' if t.id == selected_id else '#fff' }}; padding: 12px; margin-bottom: 10px;">
+                    <div style="font-size: 12px; color: #555;">
+                        <strong>[{{ t.status }}]</strong> · {{ t.type }}
+                    </div>
+                    <div style="font-size: 15px; font-weight: bold; margin: 4px 0;">
+                        {{ t.item_name }}
+                    </div>
+                    <div style="font-size: 12px; color: #333;">
+                        상대방: {{ t.partner_name }} | {{ t.days }}일 · {{ "{:,}".format(t.rental_fee) }}원
+                    </div>
                 </div>
-
-                <div style="font-size: 16px; margin-bottom: 5px;">
-                    <a href="/manage?trade_id={{ t.id }}" style="color: #000; text-decoration: none;"><strong>{{ t.item_name }}</strong></a>
-                </div>
-                <div style="font-size: 13px; color: #444; margin-bottom: 10px;">
-                    상대방: {{ t.partner }} | 기간: {{ t.days }}일 | 장소: {{ t.place }}<br>
-                    대여료: {{ "{:,}".format(t.rental_fee) }}원 + 보증금: {{ "{:,}".format(t.deposit) }}원
-                </div>
-
-                <!-- 역할 및 상태별 액션 버튼 -->
-                <div style="display: flex; gap: 10px; border-top: 1px dashed #ccc; padding-top: 10px; align-items: center;">
-                    {% if t.status == "채팅중" %}
-                        {% if current_user.name == t.requester_name %}
-                            <form method="POST" action="/trade/{{ t.id }}/request_rent">
-                                <button type="submit" style="font-weight: bold;">정식 대여 요청하기</button>
-                            </form>
-                        {% else %}
-                            <span style="font-size: 13px; color: #555;">수요자가 조건 문의 중입니다.</span>
-                        {% endif %}
-
-                    {% elif t.status == "요청됨" %}
-                        {# 정방향("빌려주세요 요청")은 공급자(owner)가 수락, 역방향("빌려드릴게요 요청")은 수요자(requester)가 수락 #}
-                        {% set approver = t.requester_name if t.type == "빌려드릴게요 요청" else t.owner_name %}
-                        {% if current_user.name == approver %}
-                            <form method="POST" action="/trade/{{ t.id }}/accept" onsubmit="return confirm('이 거래 요청을 수락하시겠습니까?');">
-                                <button type="submit" style="font-weight: bold;">수락</button>
-                            </form>
-                            <form method="POST" action="/trade/{{ t.id }}/cancel" onsubmit="return confirm('거래를 거절/취소하시겠습니까?');">
-                                <button type="submit">거절</button>
-                            </form>
-                        {% else %}
-                            <span style="font-size: 13px; color: #555;">상대방의 수락을 기다리는 중입니다.</span>
-                        {% endif %}
-
-                    {% elif t.status == "결제대기" %}
-                        {% if current_user.name == t.requester_name %}
-                            <a href="/payment/{{ t.id }}"><button type="button" style="font-weight: bold;">결제하기 (대여 확정)</button></a>
-                            <form method="POST" action="/trade/{{ t.id }}/cancel" onsubmit="return confirm('거래를 취소하시겠습니까?');">
-                                <button type="submit">거래 취소</button>
-                            </form>
-                        {% else %}
-                            <span style="font-size: 13px; color: #555;">수요자의 결제를 기다리는 중입니다.</span>
-                        {% endif %}
-
-                    {% elif t.status == "결제완료" %}
-                        {% if current_user.name == t.requester_name %}
-                            <form method="POST" action="/trade/{{ t.id }}/receive" onsubmit="return confirm('물품을 직거래로 수령하셨습니까? 공급자에게 대여료가 정산됩니다.');">
-                                <button type="submit" style="font-weight: bold;">물품 수령 완료</button>
-                            </form>
-                        {% else %}
-                            <span style="font-size: 13px; color: #555;">직거래 후 수요자의 수령 확인을 기다리는 중입니다.</span>
-                        {% endif %}
-
-                    {% elif t.status == "대여중 (수령완료)" %}
-                        {% if current_user.name == t.owner_name %}
-                            <form method="POST" action="/trade/{{ t.id }}/return" onsubmit="return confirm('물품 반납 및 상태를 확인하셨습니까? 수요자에게 보증금이 자동 환불됩니다.');">
-                                <button type="submit" style="font-weight: bold;">반납 확인 완료</button>
-                            </form>
-                        {% else %}
-                            <span style="font-size: 13px; color: #555;">대여 중입니다. 반납 후 공급자 확인 시 보증금이 환불됩니다.</span>
-                        {% endif %}
-
-                    {% elif t.status == "반납완료" %}
-                        <a href="/review/{{ t.id }}"><button type="button" style="font-weight: bold;">거래 후기 남기기</button></a>
-
-                    {% elif t.status == "후기완료" %}
-                        <span style="font-size: 13px; color: #555;">정산 및 후기 작성이 모두 완료된 거래입니다.</span>
-
-                    {% elif t.status == "취소됨" %}
-                        <span style="font-size: 13px; color: #888;">취소/거절된 거래입니다.</span>
-                    {% endif %}
-                </div>
-
-                {% if t.id == selected_id and t.status in ["채팅중", "요청됨"] %}
-                <form method="POST" action="/trade/{{ t.id }}/update_terms" style="display: flex; gap: 8px; align-items: flex-end; border-top: 1px dashed #ccc; padding: 10px 0;">
-                    <div>대여 일수<br><input type="number" name="days" value="{{ t.days }}" min="1" style="width: 70px; padding: 5px;"></div>
-                    <div>대여료<br><input type="number" name="rental_fee" value="{{ t.rental_fee }}" min="0" style="width: 100px; padding: 5px;"></div>
-                    <div>거래 장소<br><input type="text" name="place" value="{{ t.place }}" style="width: 160px; padding: 5px;"></div>
-                    <button type="submit">조건 수정</button>
-                </form>
-                {% endif %}
-            </div>
+            </a>
             {% endfor %}
         </div>
 
+        <!-- 오른쪽: 선택된 거래 상세 & 채팅방 -->
+        <div class="box" style="width: 66%;">
+            {% if not ns.current_trade %}
+            <p>왼쪽 목록에서 거래를 선택해주세요.</p>
+            {% else %}
+            {% set tr = ns.current_trade %}
+            {% set is_owner = (current_user.name == tr.owner_name) %}
+            {% set is_requester = (current_user.name == tr.requester_name) %}
+
+            <!-- 상단 거래 요약 헤더 -->
+            <div style="border-bottom: 1px solid #000; padding-bottom: 12px; margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span style="font-size: 13px; background: #000; color: #fff; padding: 3px 8px;">{{ tr.status }}</span>
+                        <strong style="font-size: 18px; margin-left: 8px;">{{ tr.item_name }}</strong>
+                    </div>
+                    <a href="/user/{{ tr.partner_name }}" style="font-size: 13px; color: #000; font-weight: bold;">
+                        상대방: {{ tr.partner_name }} (프로필·후기 ↗)
+                    </a>
+                </div>
+
+                <div style="margin-top: 10px; font-size: 13px; background: #f9f9f9; padding: 10px; border: 1px solid #ddd;">
+                    <strong>역할:</strong> {{ "공급자 (빌려주는 사람)" if is_owner else "수요자 (빌리는 사람)" }} |
+                    <strong>기간:</strong> {{ tr.days }}일 |
+                    <strong>대여료:</strong> {{ "{:,}".format(tr.rental_fee) }}원 |
+                    <strong>보증금:</strong> {{ "{:,}".format(tr.deposit) }}원 |
+                    <strong>장소:</strong> {{ tr.place }}
+                </div>
+
+                <!-- 조건 조율 수정 폼 (채팅중 / 요청됨 상태일 때만 허용) -->
+                {% if tr.status in ['채팅중', '요청됨'] %}
+                <form method="POST" action="/trade/{{ tr.id }}/update_terms" style="margin-top: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: #fffbe6; padding: 8px; border: 1px solid #e5d38a;">
+                    <span style="font-size: 12px; font-weight: bold;">조건 조율:</span>
+                    <input type="number" name="days" value="{{ tr.days }}" min="1" style="width: 55px; padding: 4px;" title="대여 일수">일
+                    <input type="number" name="rental_fee" value="{{ tr.rental_fee }}" min="0" style="width: 90px; padding: 4px;" title="대여료">원
+                    <input type="text" name="place" value="{{ tr.place }}" style="width: 140px; padding: 4px;" placeholder="거래 장소">
+                    <button type="submit" style="padding: 4px 10px; font-size: 12px;">조건 변경</button>
+                </form>
+                {% endif %}
+
+                <!-- 상태별 액션 버튼 영역 -->
+                <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    {% if tr.status == '채팅중' and is_requester %}
+                        <form method="POST" action="/trade/{{ tr.id }}/request_rent">
+                            <button type="submit" style="font-weight: bold;">대여 요청하기</button>
+                        </form>
+                    {% endif %}
+
+                    {% if tr.status == '요청됨' %}
+                        {% if (tr.type == '빌려주세요 요청' and is_owner) or (tr.type == '빌려드릴게요 요청' and is_requester) %}
+                        <form method="POST" action="/trade/{{ tr.id }}/accept">
+                            <button type="submit" style="font-weight: bold;">요청 수락하기</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if tr.status == '결제대기' and is_requester %}
+                        <a href="/payment/{{ tr.id }}"><button type="button" style="font-weight: bold; background: #000; color: #fff;">결제하기 ({{ "{:,}".format(tr.rental_fee + tr.deposit) }}원)</button></a>
+                    {% endif %}
+
+                    {% if tr.status in ['결제완료', '대여중 (수령완료)', '반납완료', '후기완료'] %}
+                        <a href="/payment/receipt/{{ tr.id }}"><button type="button">결제 영수증 보기</button></a>
+                    {% endif %}
+
+                    {% if tr.status == '결제완료' and is_requester %}
+                        <form method="POST" action="/trade/{{ tr.id }}/receive">
+                            <button type="submit" style="font-weight: bold;">물품 수령 완료</button>
+                        </form>
+                    {% endif %}
+
+                    {% if tr.status == '대여중 (수령완료)' and is_owner %}
+                        <form method="POST" action="/trade/{{ tr.id }}/return">
+                            <button type="submit" style="font-weight: bold;">물품 반납 완료 확인</button>
+                        </form>
+                    {% endif %}
+
+                    {% if tr.status == '반납완료' %}
+                        <a href="/review/{{ tr.id }}"><button type="button" style="font-weight: bold;">거래 후기 작성</button></a>
+                    {% endif %}
+
+                    {% if tr.status in ['채팅중', '요청됨', '결제대기'] %}
+                        <form method="POST" action="/trade/{{ tr.id }}/cancel" onsubmit="return confirm('거래를 취소/거절하시겠습니까? 게시물 상태가 원상복구됩니다.');">
+                            <button type="submit" style="color: #666;">거래 취소/거절</button>
+                        </form>
+                    {% endif %}
+
+                    {% if tr.status in ['대여중 (수령완료)', '반납완료', '분쟁중'] %}
+                        <a href="/trade/{{ tr.id }}/dispute">
+                            <button type="button" style="color: red; border-color: red;">
+                                {{ "분쟁 접수 내역 확인" if tr.status == "분쟁중" else "파손·연체 신고 (보증금 보류)" }}
+                            </button>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 1:1 채팅 메시지 창 -->
+            <div id="chatBox" style="height: 300px; overflow-y: auto; border: 1px solid #ccc; padding: 12px; margin-bottom: 12px; background: #fafafa;">
+                {% for c in chats %}
+                    {% if c.sender == '시스템' %}
+                    <div style="text-align: center; margin: 8px 0;">
+                        <span style="font-size: 12px; background: #e5e7eb; padding: 4px 10px; border-radius: 10px;">{{ c.text }}</span>
+                    </div>
+                    {% elif c.sender == current_user.name %}
+                    <div style="text-align: right; margin: 8px 0;">
+                        <div style="font-size: 11px; color: #555;">나</div>
+                        <span style="display: inline-block; background: #000; color: #fff; padding: 8px 12px; border-radius: 8px; max-width: 70%; text-align: left;">{{ c.text }}</span>
+                    </div>
+                    {% else %}
+                    <div style="text-align: left; margin: 8px 0;">
+                        <div style="font-size: 11px; color: #555;">{{ c.sender }}</div>
+                        <span style="display: inline-block; background: #fff; border: 1px solid #000; padding: 8px 12px; border-radius: 8px; max-width: 70%;">{{ c.text }}</span>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- 채팅 입력 폼 -->
+            <form method="POST" style="display: flex; gap: 8px;">
+                <input type="hidden" name="trade_id" value="{{ tr.id }}">
+                <input type="text" name="message" placeholder="메시지를 입력하세요..." required autocomplete="off" style="flex-grow: 1; padding: 8px;">
+                <button type="submit" style="font-weight: bold; padding: 8px 16px;">전송</button>
+            </form>
+            {% endif %}
+        </div>
     </div>
+
+    <script>
+        const chatBox = document.getElementById("chatBox");
+        if (chatBox) {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
 {% endblock %}

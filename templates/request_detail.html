@@ -6,17 +6,17 @@
     <div class="box">
         <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px;">
             <div>
-                <span style="font-size: 13px; color: #555;">작성자: {{ req.writer }}</span>
+                <span style="font-size: 13px; color: #555;">
+                    [{{ req.category }}] 작성자: <a href="/user/{{ req.writer }}" style="color: #000; font-weight: bold;">{{ req.writer }} (프로필·후기 보기 ↗)</a>
+                </span>
                 <h3 style="margin: 5px 0;">[{{ req.status }}] {{ req.title }}</h3>
             </div>
             <div>
                 {% if current_user.name == req.writer %}
+                    <a href="/requests/{{ req.id }}/edit"><button type="button">수정</button></a>
                     <form method="POST" action="/requests/{{ req.id }}/delete" style="display: inline;" onsubmit="return confirm('이 요청 글을 삭제하시겠습니까?');">
                         <button type="submit">삭제</button>
                     </form>
-                {% else %}
-                    <button onclick="alert('수정 기능 연결 예정')">수정</button>
-                    <button onclick="alert('삭제 확인 팝업 연결 예정')">삭제</button>
                 {% endif %}
             </div>
         </div>

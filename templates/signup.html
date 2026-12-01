@@ -4,8 +4,12 @@
     <div class="box" style="max-width: 500px; margin: 20px auto;">
         <h2>회원가입</h2>
 
-        <form method="POST">
-            <!-- 1. 약관 동의 (발표자료 11p) -->
+        {% if error %}
+        <p style="color: red; font-weight: bold; font-size: 14px;">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST" onsubmit="return validateSignupForm()">
+            <!-- 1. 약관 동의 -->
             <div style="border-bottom: 1px solid #ccc; padding-bottom: 15px; margin-bottom: 15px;">
                 <strong>약관 동의 및 본인인증</strong><br><br>
                 <label><input type="checkbox" required> 서비스 이용약관 동의 (필수)</label><br>
@@ -15,21 +19,22 @@
                 <button type="button" onclick="alert('휴대폰 본인인증이 완료되었습니다!')">본인인증 하기</button>
             </div>
 
-            <!-- 2. 정보 입력 (발표자료 12p) -->
+            <!-- 2. 정보 입력 -->
             <div style="margin-bottom: 12px;">
-                <label>아이디 입력</label><br>
-                <input type="text" name="user_id" required style="padding: 6px; width: 65%;">
-                <button type="button" onclick="alert('사용 가능한 아이디입니다!')">중복확인</button>
+                <label>아이디 입력 (영문·숫자 4~20자)</label><br>
+                <input type="text" id="signupUserId" name="user_id" required style="padding: 6px; width: 65%;">
+                <button type="button" onclick="checkDuplicateId()">중복확인</button>
+                <div id="idCheckMsg" style="font-size: 12px; margin-top: 4px;"></div>
             </div>
 
             <div style="margin-bottom: 12px;">
-                <label>비밀번호 입력</label><br>
-                <input type="password" name="password" required style="padding: 6px; width: 95%;">
+                <label>비밀번호 입력 (8자 이상)</label><br>
+                <input type="password" id="signupPw" name="password" minlength="8" required style="padding: 6px; width: 95%;">
             </div>
 
             <div style="margin-bottom: 12px;">
                 <label>비밀번호 확인</label><br>
-                <input type="password" required style="padding: 6px; width: 95%;">
+                <input type="password" id="signupPwConfirm" name="password_confirm" minlength="8" required style="padding: 6px; width: 95%;">
             </div>
 
             <div style="margin-bottom: 12px;">
@@ -37,11 +42,16 @@
                 <input type="text" name="name" required style="padding: 6px; width: 95%;">
             </div>
 
-            <!-- 3. 학교 인증 연동 (발표자료 12~13p) -->
+            <div style="margin-bottom: 12px;">
+                <label>이메일 (아이디/비밀번호 찾기용)</label><br>
+                <input type="email" name="email" placeholder="example@univ.ac.kr" required style="padding: 6px; width: 95%;">
+            </div>
+
+            <!-- 3. 학교 인증 연동 -->
             <div style="margin-bottom: 20px;">
                 <label>학교명</label><br>
                 <input type="text" id="mainUnivInput" name="univ_name" placeholder="예: 한국대학교" required style="padding: 6px; width: 65%;">
-                <input type="hidden" id="hiddenStudentId" name="student_id" value="20251234">
+                <input type="hidden" id="hiddenStudentId" name="student_id" value="">
                 <button type="button" onclick="openAuthPopup()" style="font-weight: bold;">학교 인증</button>
                 <span id="authStatus" style="font-size: 12px; color: green; margin-left: 5px;"></span>
             </div>
@@ -50,7 +60,7 @@
         </form>
     </div>
 
-    <!-- 학교 인증 팝업 페이지 (발표자료 13p 도안) -->
+    <!-- 학교 인증 팝업 -->
     <div id="schoolAuthModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4);">
         <div style="background: #fff; border: 2px solid #000; width: 320px; margin: 150px auto; padding: 20px;">
             <h3 style="margin-top: 0;">학교 인증</h3>
@@ -59,7 +69,7 @@
                 <input type="text" id="modalUniv" placeholder="학교명 입력" style="width: 95%; padding: 6px;">
             </div>
             <div style="margin-bottom: 15px;">
-                <label>학번</label><br>
+                <label>학번 (숫자만 입력)</label><br>
                 <input type="text" id="modalStudentId" placeholder="예: 20251234" style="width: 95%; padding: 6px;">
             </div>
             <div style="display: flex; justify-content: space-between;">
@@ -70,6 +80,23 @@
     </div>
 
     <script>
+        let isIdChecked = false;
+
+        async function checkDuplicateId() {
+            const userId = document.getElementById("signupUserId").value.trim();
+            const msgEl = document.getElementById("idCheckMsg");
+            const res = await fetch(`/api/check_id?user_id=${encodeURIComponent(userId)}`);
+            const data = await res.json();
+            msgEl.innerText = data.message;
+            msgEl.style.color = data.available ? "green" : "red";
+            isIdChecked = data.available;
+        }
+
+        document.getElementById("signupUserId").addEventListener("input", () => {
+            isIdChecked = false;
+            document.getElementById("idCheckMsg").innerText = "";
+        });
+
         function openAuthPopup() {
             document.getElementById("modalUniv").value = document.getElementById("mainUnivInput").value;
             document.getElementById("schoolAuthModal").style.display = "block";
@@ -78,13 +105,35 @@
             document.getElementById("schoolAuthModal").style.display = "none";
         }
         function completeAuth() {
-            const univ = document.getElementById("modalUniv").value;
-            const sid = document.getElementById("modalStudentId").value;
-            if (!univ || !sid) { alert("학교명과 학번을 모두 입력해주세요."); return; }
+            const univ = document.getElementById("modalUniv").value.trim();
+            const sid = document.getElementById("modalStudentId").value.trim();
+            if (!univ || !sid || !/^\d+$/.test(sid)) {
+                alert("학교명과 숫자 형식의 학번을 정확히 입력해주세요.");
+                return;
+            }
             document.getElementById("mainUnivInput").value = univ;
             document.getElementById("hiddenStudentId").value = sid;
-            document.getElementById("authStatus").innerText = "✔ 인증완료";
+            document.getElementById("authStatus").innerText = "✔ 인증완료 (" + sid + ")";
             closeAuthPopup();
+        }
+
+        function validateSignupForm() {
+            const pw = document.getElementById("signupPw").value;
+            const pwConfirm = document.getElementById("signupPwConfirm").value;
+            const sid = document.getElementById("hiddenStudentId").value;
+            if (!isIdChecked) {
+                alert("아이디 중복확인을 먼저 진행해주세요.");
+                return false;
+            }
+            if (pw !== pwConfirm) {
+                alert("비밀번호 확인이 일치하지 않습니다.");
+                return false;
+            }
+            if (!sid) {
+                alert("학교 인증 버튼을 눌러 학번 인증을 완료해주세요.");
+                return false;
+            }
+            return true;
         }
     </script>
 {% endblock %}

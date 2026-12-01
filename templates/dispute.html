@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="box" style="max-width: 560px; margin: 30px auto;">
+    <h2>파손 · 연체 분쟁 신고 접수</h2>
+    <p style="font-size: 13px; color: #555;">
+        반납 과정에서 물품 파손, 연체, 분실 등이 발생한 경우 증빙 사진과 함께 접수해주세요.<br>
+        접수 즉시 <strong>에스크로 보증금({{ "{:,}".format(trade.deposit) }}원) 정산이 보류</strong>됩니다.
+    </p>
+
+    <div style="background: #f5f5f5; padding: 12px; margin-bottom: 16px; font-size: 13px;">
+        <strong>대상 거래:</strong> #{{ trade.id }} {{ trade.item_name }} ({{ trade.days }}일)<br>
+        <strong>거래 당사자:</strong> 공급자 {{ trade.owner_name }} ↔ 수요자 {{ trade.requester_name }}
+    </div>
+
+    {% if dispute %}
+    <div style="border: 2px solid red; padding: 15px; margin-bottom: 16px;">
+        <strong style="color: red;">[이미 접수된 분쟁 내역이 있습니다 — 상태: {{ dispute.status }}]</strong>
+        <p><strong>신고자:</strong> {{ dispute.reporter_name }} ({{ dispute.created_at }})</p>
+        <p><strong>신고 유형:</strong> {{ dispute.dispute_type }}</p>
+        <p><strong>상세 사유:</strong> {{ dispute.reason }}</p>
+        {% if dispute.image_filename %}
+        <img src="/static/uploads/disputes/{{ dispute.image_filename }}" alt="증빙 사진" style="max-width: 100%; margin-top: 8px; border: 1px solid #ccc;">
+        {% endif %}
+    </div>
+    <a href="/manage?trade_id={{ trade.id }}"><button type="button" style="width: 100%; padding: 10px;">거래 관리로 돌아가기</button></a>
+    {% else %}
+    <form method="POST" enctype="multipart/form-data">
+        <div style="margin-bottom: 12px;">
+            <label>신고 유형</label><br>
+            <select name="dispute_type" required style="width: 100%; padding: 8px;">
+                <option value="물품 파손/기능 이상">물품 파손 / 기능 이상</option>
+                <option value="반납 연체/연락 두절">반납 연체 / 연락 두절</option>
+                <option value="구성품 누락/분실">구성품 누락 / 분실</option>
+                <option value="기타 거래 분쟁">기타 거래 분쟁</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>상세 사유</label><br>
+            <textarea name="reason" rows="5" required placeholder="파손 부위, 연체 시간, 피해 내용을 구체적으로 작성해주세요." style="width: 96%; padding: 8px;"></textarea>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <label>증빙 사진 첨부 (파손 부위 / 대화 내역 등)</label><br>
+            <input type="file" name="image" accept="image/*">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" style="flex: 1; padding: 10px; font-weight: bold; color: red; border-color: red;" onclick="return confirm('신고를 접수하고 보증금 반환을 보류하시겠습니까?');">신고 접수 및 보증금 보류</button>
+            <a href="/manage?trade_id={{ trade.id }}" style="flex: 1;"><button type="button" style="width: 100%; padding: 10px;">취소</button></a>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

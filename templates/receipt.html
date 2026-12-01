@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="box" style="max-width: 500px; margin: 30px auto;">
+    <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 15px; margin-bottom: 15px;">
+        <h2 style="margin: 0;">에스크로 결제 완료 영수증</h2>
+        <p style="font-size: 13px; color: #555; margin: 5px 0;">거래 번호 #{{ trade.id }} · 상태: <strong>{{ trade.status }}</strong></p>
+    </div>
+
+    <div style="line-height: 2; font-size: 14px;">
+        <div style="display: flex; justify-content: space-between;">
+            <span>대여 물품:</span><strong>{{ trade.item_name }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>공급자 / 수요자:</span><span>{{ trade.owner_name }} / {{ trade.requester_name }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>확정 대여 기간:</span><strong>{{ trade.days }}일</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>확정 거래 장소:</span><strong>{{ trade.place }}</strong>
+        </div>
+        <hr>
+        <div style="display: flex; justify-content: space-between;">
+            <span>대여료 ({{ trade.days }}일):</span><span>{{ "{:,}".format(trade.rental_fee) }}원</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <span>안전 보증금 (정상 반납 시 환급):</span><span>{{ "{:,}".format(trade.deposit) }}원</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 18px; margin-top: 10px; border-top: 1px solid #000; padding-top: 10px;">
+            <strong>총 결제 금액:</strong><strong>{{ "{:,}".format(trade.rental_fee + trade.deposit) }}원</strong>
+        </div>
+    </div>
+
+    <p style="font-size: 12px; color: #555; background: #f5f5f5; padding: 10px; margin-top: 15px;">
+        ※ 대여료는 반납 완료 확인 후 공급자에게 정산되며, 보증금은 물품 이상 유무 확인 후 수요자에게 전액 환급됩니다.
+    </p>
+
+    <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <a href="/manage?trade_id={{ trade.id }}" style="flex: 1;"><button type="button" style="width: 100%; padding: 10px; font-weight: bold;">채팅·거래 관리로 이동</button></a>
+        <a href="/mypage" style="flex: 1;"><button type="button" style="width: 100%; padding: 10px;">마이페이지</button></a>
+    </div>
+</div>
+{% endblock %}

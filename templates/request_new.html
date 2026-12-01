@@ -5,13 +5,22 @@
 
     <form method="POST" class="box">
         <div style="margin-bottom: 15px;">
+            <label><strong>카테고리</strong></label><br>
+            <select name="category" required style="width: 100%; padding: 8px; margin-top: 5px;">
+                <option value="전공서적">전공서적</option>
+                <option value="전자기기">전자기기</option>
+                <option value="생활/취미" selected>생활/취미</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 15px;">
             <label><strong>제목</strong></label><br>
-            <input type="text" name="title" placeholder="예: 공학용 계산기 내일 하루만 빌려주세요" required style="width: 100%; padding: 8px; margin-top: 5px;">
+            <input type="text" name="title" placeholder="예: 공학용 계산기 내일 하루만 빌려주세요" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;">
         </div>
 
         <div style="margin-bottom: 20px;">
             <label><strong>내용 (원하는 물품, 희망 가격, 대여일, 장소 등 제시)</strong></label><br>
-            <textarea name="content" rows="5" required style="width: 100%; padding: 8px; margin-top: 5px;"></textarea>
+            <textarea name="content" rows="5" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;"></textarea>
         </div>
 
         <button type="submit" style="font-weight: bold; padding: 10px 20px;">게시물 등록</button>

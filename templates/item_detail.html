@@ -8,15 +8,17 @@
         <div class="img-placeholder" style="width: 300px; height: 220px; flex-shrink: 0;">물품 사진</div>
         {% endif %}
         <div style="flex-grow: 1;">
-            <div style="font-size: 13px; color: #555;">공급자: {{ item.owner }} (학교 인증 완료)</div>
+            <div style="font-size: 13px; color: #555;">
+                [{{ item.category }}] 공급자: <a href="/user/{{ item.owner }}" style="color: #000; font-weight: bold;">{{ item.owner }} (프로필·후기 보기 ↗)</a>
+            </div>
             <h2 style="margin: 8px 0;">[{{ item.status }}] {{ item.name }}</h2>
             <div style="font-size: 20px; font-weight: bold; margin-bottom: 15px;">대여일 당 {{ "{:,}".format(item.price) }}원</div>
             <p><strong>희망 거래 장소:</strong> {{ item.place }}</p>
             <p>{{ item.desc }}</p>
 
-            <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <div style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
                 {% if current_user.name == item.owner %}
-                    <p><strong>내가 등록한 물품입니다.</strong></p>
+                    <a href="/items/{{ item.id }}/edit"><button type="button">물품 수정</button></a>
                     <form method="POST" action="/items/{{ item.id }}/delete" onsubmit="return confirm('이 물품을 삭제하시겠습니까?');">
                         <button type="submit">물품 삭제</button>
                     </form>
@@ -37,7 +39,7 @@
     {% elif item.status != "대여가능" %}
         <div class="box">현재 {{ item.status }} 상태라 신청할 수 없습니다.</div>
     {% else %}
-        <form method="POST" class="box" onsubmit="alert('대여 신청이 접수되었습니다! (거래 관리에서 확인 가능)');">
+        <form method="POST" class="box">
             <h3>대여 신청하기</h3>
             <div style="display: flex; gap: 20px; align-items: flex-end;">
                 <div>

@@ -5,6 +5,7 @@ db = SQLAlchemy()
 class SupplyItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     owner = db.Column(db.String(50), nullable=False)
+    category = db.Column(db.String(30), default="생활/취미")  # 전공서적, 전자기기, 생활/취미
     name = db.Column(db.String(100), nullable=False)
     price = db.Column(db.Integer, nullable=False)
     place = db.Column(db.String(100), default="캠퍼스 내 협의")
@@ -15,6 +16,7 @@ class SupplyItem(db.Model):
 class RequestPost(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     writer = db.Column(db.String(50), nullable=False)
+    category = db.Column(db.String(30), default="생활/취미")
     title = db.Column(db.String(100), nullable=False)
     content = db.Column(db.Text, default="")
     status = db.Column(db.String(20), default="모집중")    # 모집중, 거래진행중, 모집완료
@@ -41,6 +43,7 @@ class Trade(db.Model):
             "supply_item_id": self.supply_item_id,
             "request_post_id": self.request_post_id,
             "partner": f"{other} (학교 인증 완료)",
+            "partner_name": other,
             "requester_name": self.requester_name,
             "owner_name": self.owner_name,
             "item_name": self.item_name,
@@ -77,6 +80,17 @@ class User(db.Model):
     user_id = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=False)
     name = db.Column(db.String(50), nullable=False)
+    email = db.Column(db.String(100), default="")
     univ = db.Column(db.String(50), default="한국대학교")
     student_id = db.Column(db.String(30), default="20250001")
-    account = db.Column(db.String(100), default="신한 110-***-******")
+    account = db.Column(db.String(100), default="")
+
+class Dispute(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    trade_id = db.Column(db.Integer, db.ForeignKey("trade.id"), nullable=False)
+    reporter_name = db.Column(db.String(50), nullable=False)
+    dispute_type = db.Column(db.String(30), default="파손")
+    reason = db.Column(db.Text, nullable=False)
+    image_filename = db.Column(db.String(200), nullable=True)
+    status = db.Column(db.String(30), default="보증금보류")
+    created_at = db.Column(db.String(30), default="")

@@ -3,7 +3,7 @@
 {% block content %}
     <!-- 1. 광고/이벤트 배너 영역 -->
     <div class="box" style="text-align: center; height: 100px; display: flex; align-items: center; justify-content: center;">
-        <h3>[ 광고 / 이벤트 배너 영역 ]</h3>
+        <h3>[ 캠퍼스 학우 간 안전 물품 대여 플랫폼 — 빌려대학 ]</h3>
     </div>
 
     <!-- 2. 추천 물품 & 카테고리 영역 -->
@@ -11,15 +11,18 @@
         <h3>추천 물품</h3>
         
         <!-- 카테고리 버튼 -->
-        <div style="margin-bottom: 15px;">
-            <button>전체</button>
-            <button>전공서적</button>
-            <button>전자기기</button>
-            <button>생활/취미</button>
+        <div style="margin-bottom: 15px; display: flex; gap: 8px;">
+            <a href="/"><button type="button" style="{{ 'background:#000; color:#fff;' if not selected_category else '' }}">전체</button></a>
+            {% for cat in ['전공서적', '전자기기', '생활/취미'] %}
+            <a href="/?category={{ cat }}"><button type="button" style="{{ 'background:#000; color:#fff;' if selected_category == cat else '' }}">{{ cat }}</button></a>
+            {% endfor %}
         </div>
 
         <!-- 추천 물품 카드 리스트 -->
-        <div class="grid">
+        <div class="grid" style="flex-wrap: wrap;">
+            {% if not items %}
+            <p>해당 카테고리에 등록된 물품이 없습니다.</p>
+            {% endif %}
             {% for item in items %}
             <a href="/items/{{ item.id }}" style="text-decoration: none; color: #000; width: 30%;">
                 <div class="card" style="width: auto;">
@@ -28,8 +31,9 @@
                     {% else %}
                     <div class="img-placeholder">이미지</div>
                     {% endif %}
+                    <div style="font-size: 12px; color: #555;">[{{ item.category }}] {{ item.owner }}</div>
                     <div><strong>[{{ item.status }}] {{ item.name }}</strong></div>
-                    <div>일당 {{ item.price }}</div>
+                    <div>일당 {{ "{:,}".format(item.price) }}원</div>
                 </div>
             </a>
             {% endfor %}

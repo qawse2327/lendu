@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>학우 프로필 조회</h2>
+
+<div style="display: flex; gap: 20px; align-items: flex-start;">
+    <div class="box" style="width: 32%; text-align: center;">
+        <div style="width: 80px; height: 80px; border: 1px solid #000; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;">
+            프로필
+        </div>
+        <div style="font-size: 20px; font-weight: bold;">{{ profile_user.name }}</div>
+        <div style="font-size: 13px; margin: 6px 0; color: green;">✔ {{ profile_user.univ }} ({{ profile_user.student_id[:4] }}학번) 인증 완료</div>
+        <div style="font-size: 15px; font-weight: bold; margin: 10px 0;">캠퍼스 매너점수 : ★ {{ manner_score }} / 5.0</div>
+        <hr>
+        <div style="font-size: 13px; margin-top: 10px;">
+            빌려준 횟수: <strong>{{ lend_cnt }}회</strong> | 빌린 횟수: <strong>{{ borrow_cnt }}회</strong>
+        </div>
+    </div>
+
+    <div style="width: 68%;">
+        <div class="box">
+            <h3>받은 매너 키워드</h3>
+            {% if top_keywords %}
+                {% for kw, cnt in top_keywords %}
+                <span style="display: inline-block; border: 1px solid #000; padding: 4px 10px; margin: 4px; font-size: 13px;">{{ kw }} ({{ cnt }})</span>
+                {% endfor %}
+            {% else %}
+                <p style="font-size: 13px; color: #666;">아직 누적된 매너 키워드가 없습니다.</p>
+            {% endif %}
+        </div>
+
+        <div class="box">
+            <h3>받은 거래 후기 ({{ reviews|length }}건)</h3>
+            {% if not reviews %}
+                <p style="font-size: 13px; color: #666;">등록된 후기가 없습니다.</p>
+            {% endif %}
+            {% for rev in reviews %}
+            <div style="border-bottom: 1px solid #ddd; padding: 10px 0;">
+                <div><strong>{{ rev.writer }}</strong> | ★ {{ rev.rating }}.0 | <span style="font-size: 12px; color: #666;">{{ rev.date }} · {{ rev.item }}</span></div>
+                <p style="margin: 6px 0;">"{{ rev.comment }}"</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="box">
+            <h3>등록한 대여 물품 ({{ supply_items|length }}개)</h3>
+            {% for item in supply_items %}
+            <div style="border-bottom: 1px solid #eee; padding: 8px 0; display: flex; justify-content: space-between;">
+                <span>[{{ item.status }}] {{ item.name }} (일당 {{ "{:,}".format(item.price) }}원)</span>
+                <a href="/items/{{ item.id }}"><button type="button">보러가기</button></a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

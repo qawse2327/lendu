@@ -5,13 +5,27 @@
 
     <form method="POST" enctype="multipart/form-data" class="box">
         <div style="margin-bottom: 15px;">
-            <label><strong>제목 (물품명)</strong></label><br>
-            <input type="text" name="title" required style="width: 100%; padding: 8px; margin-top: 5px;">
+            <label><strong>카테고리</strong></label><br>
+            <select name="category" required style="width: 100%; padding: 8px; margin-top: 5px;">
+                <option value="전공서적">전공서적</option>
+                <option value="전자기기">전자기기</option>
+                <option value="생활/취미" selected>생활/취미</option>
+            </select>
         </div>
 
         <div style="margin-bottom: 15px;">
-            <label><strong>내용 (상태, 거래 장소 등)</strong></label><br>
-            <textarea name="content" rows="4" required style="width: 100%; padding: 8px; margin-top: 5px;"></textarea>
+            <label><strong>제목 (물품명)</strong></label><br>
+            <input type="text" name="title" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label><strong>희망 거래 장소</strong></label><br>
+            <input type="text" name="place" placeholder="예: 중앙도서관 로비, 정문 앞" value="캠퍼스 내 협의" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;">
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label><strong>내용 (상태, 구성품, 주의사항 등)</strong></label><br>
+            <textarea name="content" rows="4" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;"></textarea>
         </div>
 
         <div style="margin-bottom: 15px;">

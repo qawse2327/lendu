@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="box" style="max-width: 460px; margin: 30px auto;">
+    <h2>정산 계좌 등록 / 변경</h2>
+    <p style="font-size: 13px; color: #555;">물품 대여 완료 후 대여료와 정산금을 입금받을 본인 명의 계좌를 등록해주세요.</p>
+
+    {% if message %}
+    <p style="color: red; font-weight: bold;">{{ message }}</p>
+    {% endif %}
+
+    <div style="background: #f5f5f5; padding: 10px; margin-bottom: 15px; font-size: 13px;">
+        현재 등록된 계좌: <strong>{{ user_obj.account if user_obj.account else "없음" }}</strong>
+    </div>
+
+    <form method="POST">
+        <div style="margin-bottom: 12px;">
+            <label>은행 선택</label><br>
+            <select name="bank_name" required style="width: 100%; padding: 8px;">
+                <option value="신한">신한은행</option>
+                <option value="국민">KB국민은행</option>
+                <option value="카카오뱅크">카카오뱅크</option>
+                <option value="토스뱅크">토스뱅크</option>
+                <option value="우리">우리은행</option>
+                <option value="하나">하나은행</option>
+                <option value="농협">NH농협은행</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>계좌번호 ('-' 제외 숫자만 입력)</label><br>
+            <input type="text" name="account_number" placeholder="예: 110123456789" required style="width: 95%; padding: 8px;">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <label>예금주</label><br>
+            <input type="text" value="{{ user_obj.name }}" readonly style="width: 95%; padding: 8px; background: #eee;">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" style="flex: 1; padding: 10px; font-weight: bold;">계좌 저장</button>
+            <a href="/mypage" style="flex: 1;"><button type="button" style="width: 100%; padding: 10px;">취소</button></a>
+        </div>
+    </form>
+</div>
+{% endblock %}
