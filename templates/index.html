@@ -1,42 +1,46 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <!-- 1. 광고/이벤트 배너 영역 -->
-    <div class="box" style="text-align: center; height: 100px; display: flex; align-items: center; justify-content: center;">
-        <h3>[ 캠퍼스 학우 간 안전 물품 대여 플랫폼 — 빌려대학 ]</h3>
+<section class="mb-8 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 p-8 text-white shadow-sm">
+    <p class="text-sm font-semibold text-indigo-100">CAMPUS C2C PLATFORM</p>
+    <h1 class="mt-2 text-3xl font-extrabold">캠퍼스 학우 간 안전 물품 대여 플랫폼</h1>
+    <p class="mt-2 text-indigo-50">필요한 물품을 찾고, 잠든 물품을 필요한 학우에게 빌려주세요.</p>
+</section>
+
+<section>
+    <div class="mb-5 flex items-end justify-between">
+        <div>
+            <p class="text-sm font-semibold text-indigo-600">추천 목록</p>
+            <h2 class="mt-1 text-2xl font-bold text-slate-900">추천 물품</h2>
+        </div>
     </div>
 
-    <!-- 2. 추천 물품 & 카테고리 영역 -->
-    <div>
-        <h3>추천 물품</h3>
-        
-        <!-- 카테고리 버튼 -->
-        <div style="margin-bottom: 15px; display: flex; gap: 8px;">
-            <a href="/"><button type="button" style="{{ 'background:#000; color:#fff;' if not selected_category else '' }}">전체</button></a>
-            {% for cat in ['전공서적', '전자기기', '생활/취미'] %}
-            <a href="/?category={{ cat }}"><button type="button" style="{{ 'background:#000; color:#fff;' if selected_category == cat else '' }}">{{ cat }}</button></a>
-            {% endfor %}
-        </div>
+    <div class="mb-6 flex flex-wrap gap-2">
+        <a href="/"><button type="button" class="rounded-full px-4 py-2 text-sm font-semibold {{ 'bg-indigo-600 text-white' if not selected_category else 'border border-slate-200 bg-white text-slate-600 hover:border-indigo-300' }}">전체</button></a>
+        {% for cat in ['전공서적', '전자기기', '생활/취미'] %}
+        <a href="/?category={{ cat }}"><button type="button" class="rounded-full px-4 py-2 text-sm font-semibold {{ 'bg-indigo-600 text-white' if selected_category == cat else 'border border-slate-200 bg-white text-slate-600 hover:border-indigo-300' }}">{{ cat }}</button></a>
+        {% endfor %}
+    </div>
 
-        <!-- 추천 물품 카드 리스트 -->
-        <div class="grid" style="flex-wrap: wrap;">
-            {% if not items %}
-            <p>해당 카테고리에 등록된 물품이 없습니다.</p>
+    {% if not items %}
+    <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">해당 카테고리에 등록된 물품이 없습니다.</div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {% for item in items %}
+        <a href="/items/{{ item.id }}" class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            {% if item.image_filename %}
+            <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" class="h-44 w-full object-cover">
+            {% else %}
+            <div class="flex h-44 items-center justify-center border-b border-slate-100 bg-slate-100 text-sm text-slate-400">이미지</div>
             {% endif %}
-            {% for item in items %}
-            <a href="/items/{{ item.id }}" style="text-decoration: none; color: #000; width: 30%;">
-                <div class="card" style="width: auto;">
-                    {% if item.image_filename %}
-                    <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" style="width: 100%; height: 120px; object-fit: cover; margin-bottom: 10px;">
-                    {% else %}
-                    <div class="img-placeholder">이미지</div>
-                    {% endif %}
-                    <div style="font-size: 12px; color: #555;">[{{ item.category }}] {{ item.owner }}</div>
-                    <div><strong>[{{ item.status }}] {{ item.name }}</strong></div>
-                    <div>일당 {{ "{:,}".format(item.price) }}원</div>
-                </div>
-            </a>
-            {% endfor %}
-        </div>
+            <div class="p-4">
+                <div class="mb-2 text-xs font-semibold text-slate-500">[{{ item.category }}] {{ item.owner }}</div>
+                <div class="mb-2"><span class="mr-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{{ item.status }}</span><strong class="text-slate-900">{{ item.name }}</strong></div>
+                <div class="text-sm font-bold text-indigo-600">일당 {{ "{:,}".format(item.price) }}원</div>
+            </div>
+        </a>
+        {% endfor %}
     </div>
+</section>
 {% endblock %}

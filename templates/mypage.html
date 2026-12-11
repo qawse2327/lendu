@@ -1,192 +1,71 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>마이페이지</h2>
+<h2 class="mb-6 text-2xl font-bold text-slate-900">마이페이지</h2>
 
-    <div style="display: flex; gap: 20px; align-items: flex-start;">
-        
-        <!-- 왼쪽: 사용자 프로필 카드 (발표자료 39p) -->
-        <div class="box" style="width: 30%; text-align: center;">
-            <div style="width: 80px; height: 80px; border: 1px solid #000; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;">
-                프로필
-            </div>
-            <div style="font-size: 18px; font-weight: bold;">{{ current_user.name }}</div>
-            <div style="font-size: 13px; margin: 5px 0;">[{{ current_user.univ }} · 학번 인증 완료]</div>
-            <div style="font-size: 14px; font-weight: bold; margin-bottom: 15px;">캠퍼스 매너점수 : {{ current_user.manner_score }} / 5.0</div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <aside class="lg:col-span-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border border-slate-200 bg-indigo-50 text-sm font-bold text-indigo-600">프로필</div>
+            <div class="text-lg font-bold text-slate-900">{{ current_user.name }}</div>
+            <div class="mt-1 text-sm text-slate-500">[{{ current_user.univ }} · 학번 인증 완료]</div>
+            <div class="mt-3 rounded-lg bg-slate-50 py-2 text-sm font-bold text-slate-700">캠퍼스 매너점수 : {{ current_user.manner_score }} / 5.0</div>
+            <button type="button" onclick="openProfileModal()" class="mt-4 w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700">프로필 수정</button>
+            <div class="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">빌려준 횟수: <strong class="text-slate-900">{{ current_user.lend_count }}회</strong> · 빌린 횟수: <strong class="text-slate-900">{{ current_user.borrow_count }}회</strong></div>
+            <div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"><strong class="text-slate-900">결제 / 정산 계좌</strong><br>{% if current_user.account %}<span class="mt-1 block">등록됨: {{ current_user.account }}</span><a href="/mypage/account"><button type="button" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">계좌 변경</button></a>{% else %}<span class="mt-1 block">미등록</span><a href="/mypage/account"><button type="button" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">계좌 등록</button></a>{% endif %}</div>
+        </div>
+    </aside>
 
-            <button type="button" onclick="openProfileModal()" style="width: 100%; margin-bottom: 15px;">프로필 수정</button>
-            <hr>
-            <div style="font-size: 13px; margin: 10px 0;">
-                빌려준 횟수: <strong>{{ current_user.lend_count }}회</strong> | 빌린 횟수: <strong>{{ current_user.borrow_count }}회</strong>
-            </div>
-            <div style="font-size: 12px; color: #444; margin-top: 8px;">
-                <strong>결제 / 정산 계좌</strong><br>
-                {% if current_user.account %}
-                등록됨: {{ current_user.account }}<br>
-                <a href="/mypage/account"><button type="button" style="margin-top:6px;">계좌 변경</button></a>
-                {% else %}
-                미등록<br>
-                <a href="/mypage/account"><button type="button" style="margin-top:6px;">계좌 등록</button></a>
-                {% endif %}
-            </div>
+    <section class="lg:col-span-8">
+        <nav class="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
+            <button onclick="showTab('tab1')" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-indigo-50">내 거래 내역</button>
+            <button onclick="showTab('tab2')" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-indigo-50">내 등록 글</button>
+            <button onclick="showTab('tab3')" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-indigo-50">관심 물품</button>
+            <button onclick="showTab('tab4')" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-indigo-50">받은 후기</button>
+            <button onclick="showTab('tab5')" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-indigo-50">계정 설정</button>
+        </nav>
+
+        <div id="tab1" class="tab-content rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="mb-4 font-bold text-slate-900">내 거래 내역</h3>
+            {% for t in trades %}<div class="flex items-center justify-between border-b border-slate-100 py-3 text-sm"><div><strong>[{{ t.status }}] {{ t.item_name }}</strong> · {{ t.days }}일 · {{ "{:,}".format(t.rental_fee) }}원</div><a href="/manage"><button class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">상세보기</button></a></div>{% endfor %}
         </div>
 
-        <!-- 오른쪽: 5개 메뉴 및 상세 내용 (발표자료 39~44p) -->
-        <div style="width: 70%;">
-            <!-- 5개 메뉴 탭 버튼 -->
-            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
-                <button onclick="showTab('tab1')" style="text-align: left; padding: 10px; font-weight: bold;">1. 내 거래 내역 (빌린 내역 / 빌려준 내역) &gt;</button>
-                <button onclick="showTab('tab2')" style="text-align: left; padding: 10px; font-weight: bold;">2. 내 등록 글 관리 (공급 물품 / 빌려주세요 요청 글) &gt;</button>
-                <button onclick="showTab('tab3')" style="text-align: left; padding: 10px; font-weight: bold;">3. 관심(찜) 물품 목록 (총 {{ wished_items|length }}개) &gt;</button>
-                <button onclick="showTab('tab4')" style="text-align: left; padding: 10px; font-weight: bold;">4. 받은 거래 후기 및 매너 평가 확인 &gt;</button>
-                <button onclick="showTab('tab5')" style="text-align: left; padding: 10px; font-weight: bold;">5. 학교 인증 정보 / 알림 설정 / 로그아웃 &gt;</button>
-            </div>
-
-            <!-- 1. 내 거래 내역 (발표자료 40p) -->
-            <div id="tab1" class="box tab-content">
-                <h3>1. 내 거래 내역</h3>
-                {% for t in trades %}
-                <div style="border-bottom: 1px solid #ccc; padding: 10px 0; display: flex; justify-content: space-between;">
-                    <div>
-                        <strong>[{{ t.status }}] {{ t.item_name }}</strong> | 대여 기간: {{ t.days }}일 | 결제 금액: {{ "{:,}".format(t.rental_fee) }}원
-                    </div>
-                    <a href="/manage"><button>상세보기</button></a>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- 2. 내 등록 글 관리 (발표자료 41p) -->
-            <div id="tab2" class="box tab-content" style="display: none;">
-                <h3>2. 내 등록 글 관리</h3>
-                <h4>공급 물품</h4>
-                {% for item in my_supply %}
-                <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between;">
-                    <span>{{ item.name }} (일당 {{ "{:,}".format(item.price) }}원) <strong>[{{ item.status }}]</strong></span>
-                    <div>
-                        <button onclick="alert('수정 화면 연결 예정')">수정</button>
-                        <form method="POST" action="/items/{{ item.id }}/delete" style="display: inline;" onsubmit="return confirm('정말 삭제하시겠습니까?');">
-                            <button type="submit">삭제</button>
-                        </form>
-                    </div>
-                </div>
-                {% endfor %}
-
-                <h4>빌려주세요 요청 글</h4>
-                {% for req in my_requests %}
-                <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between;">
-                    <span>{{ req.title }} <strong>[{{ req.status }}]</strong></span>
-                    <div>
-                        <button onclick="alert('수정 화면 연결 예정')">수정</button>
-                        <form method="POST" action="/requests/{{ req.id }}/delete" style="display: inline;" onsubmit="return confirm('정말 삭제하시겠습니까?');">
-                            <button type="submit">삭제</button>
-                        </form>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- 3. 관심(찜) 물품 목록 (발표자료 42p) -->
-            <div id="tab3" class="box tab-content" style="display: none;">
-                <h3>3. 관심(찜) 물품 목록</h3>
-                <div class="grid" style="flex-wrap: wrap;">
-                    {% for item in wished_items %}
-                    <div class="card" style="width: 42%;">
-                        {% if item.image_filename %}
-                        <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" style="width: 100%; height: 120px; object-fit: cover; margin-bottom: 10px;">
-                        {% else %}
-                        <div class="img-placeholder">이미지</div>
-                        {% endif %}
-                        <div><strong>[{{ item.status }}]</strong></div>
-                        <div style="margin: 5px 0;"><strong>{{ item.name }}</strong></div>
-                        <div style="margin-bottom: 10px;">대여일 당 {{ "{:,}".format(item.price) }}원</div>
-                        <div style="display: flex; gap: 5px;">
-                            <form method="POST" action="/wishlist/{{ item.id }}">
-                                <button type="submit">♥ 찜 해제</button>
-                            </form>
-                            <a href="/items/{{ item.id }}"><button type="button">상세보기</button></a>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- 4. 받은 거래 후기 및 매너 평가 (발표자료 41, 43p) -->
-            <div id="tab4" class="box tab-content" style="display: none;">
-                <h3>4. 받은 거래 후기 및 매너 평가</h3>
-                <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 15px; background: #fafafa;">
-                    <strong>받은 매너 키워드 요약</strong><br>
-                    {% if top_keywords %}
-                    {% for keyword, count in top_keywords %}
-                    • {{ keyword }} ({{ count }})<br>
-                    {% endfor %}
-                    {% else %}
-                    • 아직 받은 후기가 없습니다. 첫 거래를 통해 후기를 받아보세요!<br>
-                    {% endif %}
-                </div>
-                {% if not reviews %}
-                <p>아직 받은 거래 후기가 없습니다.</p>
-                {% endif %}
-                {% for rev in reviews %}
-                <div style="border-bottom: 1px solid #ccc; padding: 10px 0;">
-                    <div><strong>{{ rev.writer }}</strong> | ★ {{ rev.rating }}.0 | <span style="font-size: 12px; color: #666;">{{ rev.date }} ({{ rev.item }})</span></div>
-                    {% if rev.tags %}
-                    <div style="margin: 6px 0;">
-                        {% for tag in rev.tags.split(',') %}
-                        <span style="display: inline-block; border: 1px solid #999; border-radius: 12px; padding: 3px 8px; margin-right: 4px; font-size: 12px;">{{ tag|trim }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    <p style="margin: 5px 0;">"{{ rev.comment }}"</p>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- 5. 인증·설정 관리 (발표자료 44p) -->
-            <div id="tab5" class="box tab-content" style="display: none;">
-                <h3>5. 학교 인증 정보 / 계정 설정</h3>
-                <p><strong>소속 학교:</strong> {{ current_user.univ }} (인증 완료)</p>
-                <p><strong>인증 학번:</strong> {{ current_user.student_id }}</p>
-                <button onclick="alert('편입/재학 재인증 팝업 연결 예정')">학교 재인증하기</button>
-                <hr>
-                <p><strong>기타 설정:</strong> <label><input type="checkbox" checked> 거래 및 채팅 알림 받기</label></p>
-                <div style="margin-top: 20px;">
-                    <a href="/logout" onclick="return confirm('로그아웃 하시겠습니까?');"><button>로그아웃</button></a>
-                    <button onclick="confirm('정말 회원 탈퇴하시겠습니까? 모든 데이터가 삭제됩니다.')">회원 탈퇴</button>
-                </div>
-            </div>
+        <div id="tab2" class="tab-content hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="mb-4 font-bold text-slate-900">내 등록 글 관리</h3><h4 class="mb-2 text-sm font-bold text-slate-700">공급 물품</h4>
+            {% for item in my_supply %}<div class="mb-2 flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm"><span>{{ item.name }} · {{ "{:,}".format(item.price) }}원 <strong>[{{ item.status }}]</strong></span><div class="flex gap-2"><button onclick="alert('수정 화면 연결 예정')" class="rounded-lg border border-slate-300 px-3 py-1.5">수정</button><form method="POST" action="/items/{{ item.id }}/delete" onsubmit="return confirm('정말 삭제하시겠습니까?');"><button type="submit" class="rounded-lg border border-red-200 px-3 py-1.5 text-red-600">삭제</button></form></div></div>{% endfor %}
+            <h4 class="mb-2 mt-5 text-sm font-bold text-slate-700">빌려주세요 요청 글</h4>
+            {% for req in my_requests %}<div class="mb-2 flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm"><span>{{ req.title }} <strong>[{{ req.status }}]</strong></span><div class="flex gap-2"><button onclick="alert('수정 화면 연결 예정')" class="rounded-lg border border-slate-300 px-3 py-1.5">수정</button><form method="POST" action="/requests/{{ req.id }}/delete" onsubmit="return confirm('정말 삭제하시겠습니까?');"><button type="submit" class="rounded-lg border border-red-200 px-3 py-1.5 text-red-600">삭제</button></form></div></div>{% endfor %}
         </div>
+
+        <div id="tab3" class="tab-content hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="mb-4 font-bold text-slate-900">관심(찜) 물품 목록 (총 {{ wished_items|length }}개)</h3>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">{% for item in wished_items %}<div class="rounded-xl border border-slate-200 p-4"><strong>[{{ item.status }}]</strong><div class="mt-2 font-bold">{{ item.name }}</div><div class="mt-1 text-sm text-indigo-600">대여일 당 {{ "{:,}".format(item.price) }}원</div><div class="mt-3 flex gap-2"><form method="POST" action="/wishlist/{{ item.id }}"><button type="submit" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">찜 해제</button></form><a href="/items/{{ item.id }}"><button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">상세보기</button></a></div></div>{% endfor %}</div>
+        </div>
+
+        <div id="tab4" class="tab-content hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="mb-4 font-bold text-slate-900">받은 거래 후기 및 매너 평가</h3>
+            <div class="mb-5 rounded-lg bg-slate-50 p-4 text-sm"><strong>받은 매너 키워드 요약</strong><br>{% if top_keywords %}{% for keyword,count in top_keywords %}• {{ keyword }} ({{ count }})<br>{% endfor %}{% else %}아직 받은 후기가 없습니다.{% endif %}</div>
+            {% if not reviews %}<p class="text-sm text-slate-500">아직 받은 거래 후기가 없습니다.</p>{% endif %}
+            {% for rev in reviews %}<div class="border-b border-slate-100 py-4"><div class="text-sm"><strong>{{ rev.writer }}</strong> · ★ {{ rev.rating }}.0 · <span class="text-slate-500">{{ rev.date }} ({{ rev.item }})</span></div>{% if rev.tags %}<div class="mt-2 flex flex-wrap gap-2">{% for tag in rev.tags.split(',') %}<span class="rounded-full border border-slate-200 px-2 py-1 text-xs text-slate-600">{{ tag|trim }}</span>{% endfor %}</div>{% endif %}<p class="mt-2 text-sm text-slate-600">"{{ rev.comment }}"</p></div>{% endfor %}
+        </div>
+
+        <div id="tab5" class="tab-content hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 class="mb-4 font-bold text-slate-900">학교 인증 정보 / 계정 설정</h3><p class="text-sm"><strong>소속 학교:</strong> {{ current_user.univ }} (인증 완료)</p><p class="mt-2 text-sm"><strong>인증 학번:</strong> {{ current_user.student_id }}</p><p class="mt-4 text-sm"><strong>결제 / 정산 계좌:</strong> {% if current_user.account %}등록됨 ({{ current_user.account }}){% else %}미등록{% endif %}</p><a href="/mypage/account"><button type="button" class="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">계좌 변경</button></a>
+            <div class="mt-5 border-t border-slate-200 pt-5 flex gap-3"><a href="/logout" onclick="return confirm('로그아웃 하시겠습니까?');"><button class="rounded-lg border border-slate-300 px-4 py-2 text-sm">로그아웃</button></a><button onclick="confirm('정말 회원 탈퇴하시겠습니까? 모든 데이터가 삭제됩니다.')" class="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600">회원 탈퇴</button></div>
+        </div>
+    </section>
+</div>
+
+<div id="profileEditModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/40 px-4">
+    <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-xl">
+        <h3 class="mb-5 text-lg font-bold text-slate-900">프로필 수정</h3>
+        <form method="POST" action="/mypage/profile" class="space-y-3"><label class="text-sm font-semibold">이름 / 닉네임</label><input type="text" name="name" value="{{ current_user.name }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg"><label class="block text-sm font-semibold">소속 학교</label><input type="text" name="univ" value="{{ current_user.univ }}" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg"><label class="block text-sm font-semibold">학번</label><input type="text" name="student_id" value="{{ current_user.student_id }}" pattern="[0-9]+" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg"><label class="block text-sm font-semibold">이메일</label><input type="email" name="email" value="{{ current_user.email }}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg"><div class="flex gap-2 pt-2"><button type="submit" class="flex-1 rounded-lg bg-indigo-600 py-2.5 font-semibold text-white">저장</button><button type="button" onclick="closeProfileModal()" class="flex-1 rounded-lg border border-slate-300 py-2.5 font-semibold">취소</button></div></form>
     </div>
+</div>
 
-    <!-- 프로필 수정 모달 (추가된 부분) -->
-    <div id="profileEditModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4);">
-        <div class="box" style="max-width:420px; margin:120px auto; background:#fff;">
-            <h3>프로필 수정</h3>
-            <form method="POST" action="/mypage/profile">
-                <label>이름 / 닉네임</label><br>
-                <input type="text" name="name" value="{{ current_user.name }}" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
-                <label>소속 학교</label><br>
-                <input type="text" name="univ" value="{{ current_user.univ }}" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
-                <label>학번</label><br>
-                <input type="text" name="student_id" value="{{ current_user.student_id }}" pattern="[0-9]+" required style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
-                <label>이메일</label><br>
-                <input type="email" name="email" value="{{ current_user.email }}" style="width:100%; padding:8px; margin:5px 0 12px; box-sizing:border-box;"><br>
-                <button type="submit" style="font-weight:bold;">저장</button>
-                <button type="button" onclick="closeProfileModal()">취소</button>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        function showTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
-            document.getElementById(tabId).style.display = 'block';
-        }
-
-        function openProfileModal() {
-            document.getElementById('profileEditModal').style.display = 'block';
-        }
-        function closeProfileModal() {
-            document.getElementById('profileEditModal').style.display = 'none';
-        }
-    </script>
+<script>
+function showTab(tabId) { document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none'); document.getElementById(tabId).style.display = 'block'; }
+function openProfileModal() { document.getElementById('profileEditModal').style.display = 'flex'; }
+function closeProfileModal() { document.getElementById('profileEditModal').style.display = 'none'; }
+</script>
 {% endblock %}

@@ -1,29 +1,39 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>요청 글 작성/등록 (빌려주세요)</h2>
+<div class="max-w-2xl mx-auto bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
+    <div class="mb-6">
+        <p class="text-sm font-semibold text-indigo-600">NEW REQUEST</p>
+        <h2 class="mt-1 text-2xl font-bold text-slate-900">요청 글 작성/등록</h2>
+    </div>
 
-    <form method="POST" class="box">
-        <div style="margin-bottom: 15px;">
-            <label><strong>카테고리</strong></label><br>
-            <select name="category" required style="width: 100%; padding: 8px; margin-top: 5px;">
+    <form method="POST" enctype="multipart/form-data" class="space-y-5">
+        <div>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">카테고리</label>
+            <select name="category" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600">
                 <option value="전공서적">전공서적</option>
                 <option value="전자기기">전자기기</option>
                 <option value="생활/취미" selected>생활/취미</option>
             </select>
         </div>
-
-        <div style="margin-bottom: 15px;">
-            <label><strong>제목</strong></label><br>
-            <input type="text" name="title" placeholder="예: 공학용 계산기 내일 하루만 빌려주세요" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;">
+        <div>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">제목</label>
+            <input type="text" name="title" placeholder="예: 공학용 계산기 내일 하루만 빌려주세요" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600">
         </div>
-
-        <div style="margin-bottom: 20px;">
-            <label><strong>내용 (원하는 물품, 희망 가격, 대여일, 장소 등 제시)</strong></label><br>
-            <textarea name="content" rows="5" required style="width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box;"></textarea>
+        <div>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">내용 (원하는 물품, 희망 가격, 대여일, 장소 등 제시)</label>
+            <textarea name="content" rows="5" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600"></textarea>
         </div>
-
-        <button type="submit" style="font-weight: bold; padding: 10px 20px;">게시물 등록</button>
-        <a href="/items"><button type="button">취소</button></a>
+        <div>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">참고 사진 (선택)</label>
+            <input type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-semibold file:text-indigo-700">
+        </div>
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 rounded-lg bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700">게시물 등록</button>
+            <a href="/items" class="flex-1">
+                <button type="button" class="w-full rounded-lg border border-slate-300 py-3 font-semibold text-slate-700">취소</button>
+            </a>
+        </div>
     </form>
+</div>
 {% endblock %}

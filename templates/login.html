@@ -1,36 +1,40 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <div class="box" style="max-width: 400px; margin: 40px auto;">
-        <h2 style="text-align: center;">로그인 / 회원가입</h2>
+    <div class="max-w-md mx-auto my-14 bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
+        <div class="mb-7 text-center">
+            <h2 class="text-2xl font-bold text-slate-900">로그인</h2>
+            <p class="mt-2 text-sm text-slate-500">빌려대학 캠퍼스 계정으로 로그인하세요.</p>
+        </div>
 
         {% if error %}
-        <p style="color: red; font-size: 13px; text-align: center; font-weight: bold;">{{ error }}</p>
+        <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 text-center">{{ error }}</p>
         {% endif %}
 
-        <form method="POST">
-            <div style="margin-bottom: 12px;">
-                <input type="text" name="user_id" placeholder="아이디 입력" required style="width: 100%; padding: 10px; box-sizing: border-box;">
-            </div>
-            <div style="margin-bottom: 15px;">
-                <input type="password" name="password" placeholder="비밀번호 입력" required style="width: 100%; padding: 10px; box-sizing: border-box;">
-            </div>
-
-            <button type="submit" style="width: 100%; padding: 10px; font-weight: bold; margin-bottom: 15px;">로그인</button>
-
-            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 15px;">
-                <a href="/find-account" style="color: #000;">아이디/비밀번호 찾기</a>
-                <a href="/signup" style="color: #000; font-weight: bold;">회원가입</a>
-            </div>
-
+        <form method="POST" class="space-y-4">
             <div>
-                <label style="font-size: 13px;"><input type="checkbox" checked> 자동 로그인</label>
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">아이디</label>
+                <input type="text" name="user_id" placeholder="아이디 입력" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600">
             </div>
+            <div>
+                <label class="mb-1.5 block text-sm font-semibold text-slate-700">비밀번호</label>
+                <input type="password" name="password" placeholder="비밀번호 입력" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600">
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">로그인</button>
+
+            <div class="flex items-center justify-between text-sm">
+                <a href="/find-account" class="text-slate-500 hover:text-indigo-600">아이디/비밀번호 찾기</a>
+                <a href="/signup" class="font-bold text-indigo-600 hover:text-indigo-700">회원가입</a>
+            </div>
+
+            <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked class="rounded border-slate-300 text-indigo-600"> 자동 로그인</label>
         </form>
 
-        <div style="margin-top: 15px;">
-            <a href="/buyer"><button type="button" style="width: 100%; margin-bottom: 8px;">박선우(수요자)로 바로 로그인</button></a>
-            <a href="/seller"><button type="button" style="width: 100%;">서태민(공급자)로 바로 로그인</button></a>
+        <div class="mt-6 pt-5 border-t border-slate-200 space-y-2">
+            <p class="mb-2 text-xs font-semibold text-slate-500">시연용 빠른 로그인</p>
+            <a href="/buyer"><button type="button" class="w-full py-2.5 border border-slate-300 rounded-lg bg-white text-slate-700 font-semibold hover:border-indigo-300 hover:bg-indigo-50">박선우(수요자)로 바로 로그인</button></a>
+            <a href="/seller"><button type="button" class="w-full py-2.5 border border-slate-300 rounded-lg bg-white text-slate-700 font-semibold hover:border-indigo-300 hover:bg-indigo-50">서태민(공급자)로 바로 로그인</button></a>
         </div>
     </div>
 {% endblock %}

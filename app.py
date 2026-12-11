@@ -1,5 +1,5 @@
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
 from models import db, User, SupplyItem, RequestPost, Trade, ChatMessage, Review, Wishlist, Dispute
@@ -78,11 +78,19 @@ def ensure_columns():
     req_cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(request_post)")).fetchall()}
     if "category" not in req_cols:
         db.session.execute(text("ALTER TABLE request_post ADD COLUMN category VARCHAR(30) DEFAULT '생활/취미'"))
+    if "image_filename" not in req_cols:
+        db.session.execute(text("ALTER TABLE request_post ADD COLUMN image_filename VARCHAR(200)"))
 
     # User 테이블 보정
     user_cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(user)")).fetchall()}
     if "email" not in user_cols:
         db.session.execute(text("ALTER TABLE user ADD COLUMN email VARCHAR(100) DEFAULT ''"))
+    if "manner_score" not in user_cols:
+        db.session.execute(text("ALTER TABLE user ADD COLUMN manner_score FLOAT DEFAULT 4.5"))
+    if "lend_count" not in user_cols:
+        db.session.execute(text("ALTER TABLE user ADD COLUMN lend_count INTEGER DEFAULT 0"))
+    if "borrow_count" not in user_cols:
+        db.session.execute(text("ALTER TABLE user ADD COLUMN borrow_count INTEGER DEFAULT 0"))
 
     # Trade 테이블 보정
     trade_cols = {row[1] for row in db.session.execute(text("PRAGMA table_info(trade)")).fetchall()}
@@ -122,10 +130,10 @@ def get_current_user():
             "account": ""
         }
 
-    lend_cnt = Trade.query.filter(Trade.owner_name == user.name, Trade.status.in_(["반납완료", "후기완료"])).count()
-    borrow_cnt = Trade.query.filter(Trade.requester_name == user.name, Trade.status.in_(["반납완료", "후기완료"])).count()
+    lend_cnt = user.lend_count if user.lend_count is not None else Trade.query.filter(Trade.owner_name == user.name, Trade.status.in_(["반납완료", "후기완료"])).count()
+    borrow_cnt = user.borrow_count if user.borrow_count is not None else Trade.query.filter(Trade.requester_name == user.name, Trade.status.in_(["반납완료", "후기완료"])).count()
     received_reviews = Review.query.filter_by(target_user=user.name).all()
-    manner_score = round(sum(r.rating for r in received_reviews) / len(received_reviews), 1) if received_reviews else 4.5
+    manner_score = user.manner_score if user.manner_score is not None else (round(sum(r.rating for r in received_reviews) / len(received_reviews), 1) if received_reviews else 4.5)
     return {
         "is_logged_in": True,
         "user_id": user.user_id,
@@ -299,7 +307,18 @@ def lend_list():
     if q:
         query = query.filter((RequestPost.title.contains(q)) | (RequestPost.content.contains(q)))
     requests_data = query.order_by(RequestPost.id.desc()).all()
-    return render_template("lend.html", requests=requests_data, selected_category=category, q=q)
+    writer_profiles = {}
+    desired_prices = {}
+    for post in requests_data:
+        writer = User.query.filter_by(name=post.writer).first()
+        writer_profiles[post.writer] = {
+            "manner_score": writer.manner_score if writer and writer.manner_score is not None else 4.5
+        }
+        price_match = re.search(r"([0-9][0-9,]*)\s*원", post.content)
+        desired_prices[post.id] = int(price_match.group(1).replace(",", "")) if price_match else None
+
+    return render_template("lend.html", requests=requests_data, selected_category=category, q=q,
+                           writer_profiles=writer_profiles, desired_prices=desired_prices)
 
 
 @app.route("/items/new", methods=["GET", "POST"])
@@ -362,12 +381,20 @@ def item_edit(item_id):
 def request_new():
     user = get_current_user()
     if request.method == "POST":
+        image_filename = None
+        image = request.files.get("image")
+        if image and image.filename:
+            filename = secure_filename(image.filename)
+            image_filename = f"request_{int(time.time())}_{filename}"
+            image.save(os.path.join(UPLOAD_FOLDER, image_filename))
+
         new_req = RequestPost(
             writer=user["name"],
             category=request.form.get("category") or "생활/취미",
             title=request.form.get("title"),
             content=request.form.get("content"),
-            status="모집중"
+            status="모집중",
+            image_filename=image_filename
         )
         db.session.add(new_req)
         db.session.commit()
@@ -404,49 +431,129 @@ def request_detail(req_id):
         if req.writer == user["name"] or req.status != "모집중":
             return redirect(url_for("request_detail", req_id=req.id))
 
-        days = int(request.form.get("days") or 1)
-        rental_fee = int(request.form.get("rental_fee") or 5000)
-        place = request.form.get("place") or "캠퍼스 정문"
+        trade = Trade.query.filter_by(
+            request_post_id=req.id,
+            requester_name=req.writer,
+            owner_name=user["name"]
+        ).first()
 
-        new_trade = Trade(
+        if trade is None:
+            trade = Trade(
+                type="빌려드릴게요 요청",
+                request_post_id=req.id,
+                requester_name=req.writer,
+                owner_name=user["name"],
+                item_name=req.title,
+                days=1,
+                place="캠퍼스 내 협의",
+                rental_fee=0,
+                deposit=0,
+                status="협의중",
+                payment_method=""
+            )
+            db.session.add(trade)
+            db.session.flush()
+            db.session.add(ChatMessage(
+                trade_id=trade.id,
+                sender="시스템",
+                text=f"'{req.title}' 요청에 대해 대여 제안 채팅이 시작되었습니다."
+            ))
+            db.session.commit()
+
+        return redirect(url_for("manage", trade_id=trade.id))
+
+    proposed_price_default = None
+    price_match = re.search(r"(?:희망|제안|대여)[가-힣\s]*([0-9][0-9,]*)\s*원", req.content)
+    if price_match:
+        proposed_price_default = int(price_match.group(1).replace(",", ""))
+
+    writer = User.query.filter_by(name=req.writer).first()
+    writer_profile = {
+        "manner_score": writer.manner_score if writer and writer.manner_score is not None else 4.5
+    }
+    place_match = re.search(r"(?:희망장소|거래장소|장소)[ :：]*([^\n,.]+)", req.content)
+    desired_place = place_match.group(1).strip() if place_match else "캠퍼스 내 협의"
+
+    return render_template("request_detail.html", req=req, proposed_price_default=proposed_price_default,
+                           writer_profile=writer_profile, desired_place=desired_place)
+
+
+@app.route("/requests/<int:req_id>/chat", methods=["POST"])
+@login_required
+def request_chat(req_id):
+    user = get_current_user()
+    req = RequestPost.query.get_or_404(req_id)
+
+    if req.writer == user["name"]:
+        flash("본인이 작성한 요청 글에는 빌려주기 제안을 보낼 수 없습니다.")
+        return redirect(url_for("request_detail", req_id=req.id))
+
+    if req.status != "모집중":
+        flash("이미 모집이 완료되거나 거래 진행 중인 요청 글입니다.")
+        return redirect(url_for("request_detail", req_id=req.id))
+
+    try:
+        proposed_price = max(0, int(request.form.get("proposed_price") or 0))
+    except (TypeError, ValueError):
+        proposed_price = 0
+    try:
+        proposed_deposit = max(0, int(request.form.get("proposed_deposit") or 5000))
+    except (TypeError, ValueError):
+        proposed_deposit = 5000
+    offer_message = (request.form.get("offer_message") or "").strip()
+
+    trade = Trade.query.filter_by(
+        request_post_id=req.id,
+        requester_name=req.writer,
+        owner_name=user["name"]
+    ).first()
+
+    if trade is None:
+        trade = Trade(
             type="빌려드릴게요 요청",
             request_post_id=req.id,
             requester_name=req.writer,
             owner_name=user["name"],
             item_name=req.title,
-            days=days,
-            place=place,
-            rental_fee=rental_fee,
-            deposit=int(rental_fee * 0.5),
-            status="요청됨"
+            days=1,
+            place="캠퍼스 내 협의",
+            rental_fee=proposed_price,
+            deposit=proposed_deposit,
+            status="협의중",
+            payment_method=""
         )
-        db.session.add(new_trade)
-        db.session.commit()
+        db.session.add(trade)
+        db.session.flush()
 
-        init_msg = f"[{req.title}] 빌려드릴 수 있습니다! ({days}일 / 대여료 {rental_fee:,}원 / 장소: {place})"
-        db.session.add(ChatMessage(trade_id=new_trade.id, sender=user["name"], text=init_msg))
-        db.session.commit()
+        db.session.add(ChatMessage(
+            trade_id=trade.id,
+            sender="시스템",
+            text=f"'{req.title}' 요청에 대해 대여 제안 채팅이 시작되었습니다."
+        ))
+        db.session.add(ChatMessage(
+            trade_id=trade.id,
+            sender="시스템",
+            text=f"[가격 제안] 일당 {proposed_price:,}원 / 보증금 {proposed_deposit:,}원으로 대여를 제안했습니다."
+        ))
+    else:
+        trade.rental_fee = proposed_price
+        trade.deposit = proposed_deposit
+        db.session.add(ChatMessage(
+            trade_id=trade.id,
+            sender="시스템",
+            text=f"[가격 제안] 일당 {proposed_price:,}원 / 보증금 {proposed_deposit:,}원으로 대여를 제안했습니다."
+        ))
 
-        return redirect(url_for("manage", trade_id=new_trade.id))
+    if offer_message:
+        db.session.add(ChatMessage(
+            trade_id=trade.id,
+            sender=user["name"],
+            text=offer_message
+        ))
 
-    return render_template("request_detail.html", req=req)
+    db.session.commit()
 
-
-@app.route("/items/<int:item_id>/delete", methods=["POST"])
-@login_required
-def item_delete(item_id):
-    user = get_current_user()
-    item = SupplyItem.query.get_or_404(item_id)
-    if item.owner == user["name"]:
-        Wishlist.query.filter_by(item_id=item.id).delete()
-        trade_ids = [trade.id for trade in Trade.query.filter_by(supply_item_id=item.id).all()]
-        if trade_ids:
-            ChatMessage.query.filter(ChatMessage.trade_id.in_(trade_ids)).delete(synchronize_session=False)
-            Dispute.query.filter(Dispute.trade_id.in_(trade_ids)).delete(synchronize_session=False)
-        Trade.query.filter_by(supply_item_id=item.id).delete(synchronize_session=False)
-        db.session.delete(item)
-        db.session.commit()
-    return redirect(url_for("mypage"))
+    return redirect(url_for("manage", trade_id=trade.id))
 
 
 @app.route("/requests/<int:req_id>/delete", methods=["POST"])
@@ -471,10 +578,10 @@ def request_delete(req_id):
 @app.route("/user/<user_name>")
 def user_profile(user_name):
     target = User.query.filter_by(name=user_name).first_or_404()
-    lend_cnt = Trade.query.filter(Trade.owner_name == target.name, Trade.status.in_(["반납완료", "후기완료"])).count()
-    borrow_cnt = Trade.query.filter(Trade.requester_name == target.name, Trade.status.in_(["반납완료", "후기완료"])).count()
+    lend_cnt = target.lend_count if target.lend_count is not None else Trade.query.filter(Trade.owner_name == target.name, Trade.status.in_(["반납완료", "후기완료"])).count()
+    borrow_cnt = target.borrow_count if target.borrow_count is not None else Trade.query.filter(Trade.requester_name == target.name, Trade.status.in_(["반납완료", "후기완료"])).count()
     reviews = Review.query.filter_by(target_user=target.name).order_by(Review.id.desc()).all()
-    manner_score = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 4.5
+    manner_score = target.manner_score if target.manner_score is not None else (round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 4.5)
     supply_items = SupplyItem.query.filter_by(owner=target.name).order_by(SupplyItem.id.desc()).all()
     request_posts = RequestPost.query.filter_by(writer=target.name).order_by(RequestPost.id.desc()).all()
 
@@ -549,6 +656,12 @@ def trade_action(trade_id, action):
         trade.status = "대여중 (수령완료)"
     elif action == "return":
         trade.status = "반납완료"
+        db.session.add(ChatMessage(
+            trade_id=trade.id,
+            sender="시스템",
+            text=f"[시스템 알림] 정상 반납이 확인되어 대여료 정산 및 보증금({trade.deposit:,}원) 전액 반환이 완료되었습니다."
+        ))
+        flash(f"[반납 및 정산 완료] 대여료는 공급자에게 정산되었으며, 예치된 보증금 {trade.deposit:,}원은 대여자 계좌로 전액 반환 처리되었습니다.")
 
     sync_post_status(trade)
     db.session.commit()
@@ -621,6 +734,7 @@ def payment(trade_id):
             sender="시스템",
             text=f"[결제 완료] 총 {(trade.rental_fee + trade.deposit):,}원 에스크로 결제가 완료되었습니다."
         ))
+        flash("[에스크로 결제 완료] 대여료와 보증금이 LENDU 안전결제 시스템에 예치되었습니다. 정상 반납 시 보증금은 전액 자동 반환됩니다.")
         db.session.commit()
         return redirect(url_for("payment_receipt", trade_id=trade_id))
 

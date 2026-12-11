@@ -20,6 +20,7 @@ class RequestPost(db.Model):
     title = db.Column(db.String(100), nullable=False)
     content = db.Column(db.Text, default="")
     status = db.Column(db.String(20), default="모집중")    # 모집중, 거래진행중, 모집완료
+    image_filename = db.Column(db.String(200), nullable=True)
 
 class Trade(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -86,6 +87,9 @@ class User(db.Model):
     univ = db.Column(db.String(50), default="한국대학교")
     student_id = db.Column(db.String(30), default="20250001")
     account = db.Column(db.String(100), default="")
+    manner_score = db.Column(db.Float, default=4.5)
+    lend_count = db.Column(db.Integer, default=0)
+    borrow_count = db.Column(db.Integer, default=0)
 
 class Dispute(db.Model):
     id = db.Column(db.Integer, primary_key=True)
