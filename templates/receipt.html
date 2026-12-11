@@ -3,7 +3,7 @@
 {% block content %}
 <div class="max-w-xl mx-auto bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
     <div class="border-b border-dashed border-slate-300 pb-5 text-center">
-        <h2 class="text-2xl font-bold text-slate-900">에스크로 결제 완료 영수증</h2>
+        <h2 class="text-2xl font-bold tracking-tight text-slate-900">에스크로 결제 완료 영수증</h2>
         <p class="mt-2 text-sm text-slate-500">거래 번호 #{{ trade.id }} · 상태: <strong class="text-indigo-600">{{ trade.status }}</strong></p>
     </div>
 
@@ -12,8 +12,8 @@
         <div class="flex justify-between"><span class="text-slate-500">공급자 / 수요자:</span><span class="text-slate-700">{{ trade.owner_name }} / {{ trade.requester_name }}</span></div>
         <div class="flex justify-between"><span class="text-slate-500">확정 대여 기간:</span><strong class="text-slate-900">{{ trade.days }}일</strong></div>
         <div class="flex justify-between"><span class="text-slate-500">확정 거래 장소:</span><strong class="text-slate-900">{{ trade.place }}</strong></div>
-        <div class="border-t border-slate-200 pt-4 flex justify-between"><span class="text-slate-500">대여료 ({{ trade.days }}일):</span><span class="text-slate-700">{{ "{:,}".format(trade.rental_fee) }}원</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">안전 보증금:</span><span class="text-slate-700">{{ "{:,}".format(trade.deposit) }}원</span></div>
+        <div class="border-t border-slate-200 pt-4 flex justify-between"><span class="text-slate-500">대여료 ({{ trade.days }}일):</span><span class="tabular-nums text-slate-700">{{ "{:,}".format(trade.rental_fee) }}원</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">안전 보증금:</span><span class="tabular-nums text-slate-700">{{ "{:,}".format(trade.deposit) }}원</span></div>
         <div class="flex justify-between"><span class="text-slate-500">결제 수단 (출금 계좌):</span><strong class="text-slate-900">{{ trade.payment_method or '계좌이체' }}</strong></div>
         <div class="mt-4 flex justify-between rounded-lg bg-indigo-50 p-4 text-lg font-bold text-indigo-700"><strong>총 결제 금액:</strong><strong>{{ "{:,}".format(trade.rental_fee + trade.deposit) }}원</strong></div>
     </div>

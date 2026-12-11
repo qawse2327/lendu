@@ -2,8 +2,8 @@
 
 {% block content %}
 <section class="mb-8 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 p-8 text-white shadow-sm">
-    <p class="text-sm font-semibold text-indigo-100">CAMPUS C2C PLATFORM</p>
-    <h1 class="mt-2 text-3xl font-extrabold">캠퍼스 학우 간 안전 물품 대여 플랫폼</h1>
+    <p class="text-sm font-semibold text-indigo-100">CAMPUS ESCROW RENTAL · 캠퍼스 안전 대여 플랫폼</p>
+    <h1 class="mt-2 text-3xl font-extrabold">우리 학교 학우들과 믿고 빌리는 캠퍼스 안전 렌탈, LENDU</h1>
     <p class="mt-2 text-indigo-50">필요한 물품을 찾고, 잠든 물품을 필요한 학우에게 빌려주세요.</p>
 </section>
 
@@ -28,16 +28,19 @@
 
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {% for item in items %}
-        <a href="/items/{{ item.id }}" class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+        <a href="/items/{{ item.id }}" class="group cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
             {% if item.image_filename %}
-            <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" class="h-44 w-full object-cover">
+            <div class="h-44 overflow-hidden bg-slate-100"><img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"></div>
             {% else %}
             <div class="flex h-44 items-center justify-center border-b border-slate-100 bg-slate-100 text-sm text-slate-400">이미지</div>
             {% endif %}
             <div class="p-4">
-                <div class="mb-2 text-xs font-semibold text-slate-500">[{{ item.category }}] {{ item.owner }}</div>
-                <div class="mb-2"><span class="mr-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{{ item.status }}</span><strong class="text-slate-900">{{ item.name }}</strong></div>
-                <div class="text-sm font-bold text-indigo-600">일당 {{ "{:,}".format(item.price) }}원</div>
+                <div class="mb-2 text-xs font-medium leading-relaxed text-slate-500">[{{ item.category }}] {{ item.owner }}</div>
+                <div class="mb-2">
+                    <span class="mr-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium {{ 'bg-emerald-50 text-emerald-700' if item.status == '대여가능' else 'bg-indigo-50 text-indigo-700' }}"><span class="h-1.5 w-1.5 rounded-full {{ 'bg-emerald-500' if item.status == '대여가능' else 'bg-indigo-500' }}"></span>{{ item.status }}</span>
+                    <strong class="tracking-tight text-slate-900">{{ item.name }}</strong>
+                </div>
+                <div class="tabular-nums text-sm font-bold text-indigo-600">일당 {{ "{:,}".format(item.price) }}원</div>
             </div>
         </a>
         {% endfor %}

@@ -26,7 +26,10 @@
         </div>
         <div>
             <label class="mb-1.5 block text-sm font-semibold text-slate-700">참고 사진 (선택)</label>
-            <input type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-semibold file:text-indigo-700">
+            <input id="requestImageInput" type="file" name="image" accept="image/*" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-semibold file:text-indigo-700">
+            <div id="requestImagePreviewWrap" class="mt-3 hidden overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <img id="requestImagePreview" alt="선택한 참고 사진 미리보기" class="h-64 w-full object-cover">
+            </div>
         </div>
         <div class="flex gap-3 pt-2">
             <button type="submit" class="flex-1 rounded-lg bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700">게시물 등록</button>
@@ -36,4 +39,16 @@
         </div>
     </form>
 </div>
+<script>
+document.getElementById('requestImageInput').addEventListener('change', function (event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (loadEvent) {
+        document.getElementById('requestImagePreview').src = loadEvent.target.result;
+        document.getElementById('requestImagePreviewWrap').classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+});
+</script>
 {% endblock %}

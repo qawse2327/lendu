@@ -70,6 +70,7 @@ class Wishlist(db.Model):
 
 class Review(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    trade_id = db.Column(db.Integer, db.ForeignKey("trade.id"), nullable=True)
     writer = db.Column(db.String(100), nullable=False)
     target_user = db.Column(db.String(50), nullable=False)
     date = db.Column(db.String(20), nullable=False)

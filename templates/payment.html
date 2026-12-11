@@ -4,13 +4,18 @@
 <div class="max-w-xl mx-auto bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
     <h2 class="text-2xl font-bold text-slate-900">결제하기</h2>
 
-    <form method="POST" onsubmit="return confirm('결제를 진행하시겠습니까? 결제 완료 시 대여가 최종 확정됩니다.');">
+    <form method="POST" action="{{ url_for('payment_pay', trade_id=trade.id) }}" id="paymentForm">
         <div class="mt-6 rounded-lg border-b border-slate-200 pb-5">
             <p class="text-sm text-slate-600">물품명: <strong class="text-slate-900">{{ trade.item_name }} ({{ trade.days }}일)</strong></p>
             <p class="mt-2 text-sm text-slate-600">거래 장소: <strong class="text-slate-900">{{ trade.place }}</strong></p>
-            <p class="mt-2 text-sm text-slate-600">대여료: <strong class="text-slate-900">{{ "{:,}".format(trade.rental_fee) }}원</strong></p>
-            <p class="mt-2 text-sm text-slate-600">파손/연체 보증금: <strong class="text-slate-900">{{ "{:,}".format(trade.deposit) }}원</strong></p>
-            <div class="mt-4 rounded-lg bg-indigo-50 p-4 text-lg font-bold text-indigo-700">최종 결제 금액: {{ "{:,}".format(trade.rental_fee + trade.deposit) }}원</div>
+            
+            <div class="mt-4 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/70 p-5">
+                <div class="flex items-center justify-between text-sm text-slate-600"><span>대여료</span><strong class="tabular-nums text-slate-900">{{ "{:,}".format(trade.rental_fee) }}원</strong></div>
+                <div class="mt-2 flex items-center justify-between text-sm text-slate-600"><span>파손/연체 보증금</span><strong class="tabular-nums text-slate-900">{{ "{:,}".format(trade.deposit) }}원</strong></div>
+                <div class="mt-4 border-t border-dashed border-indigo-200 pt-4">
+                    <div class="flex items-end justify-between"><span class="text-sm font-semibold text-indigo-700">최종 결제 금액</span><strong class="tabular-nums text-2xl tracking-tight text-indigo-700">{{ "{:,}".format(trade.rental_fee + trade.deposit) }}원</strong></div>
+                </div>
+            </div>
         </div>
 
         {% if payment_error %}<p class="mt-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-600">{{ payment_error }}</p>{% endif %}
@@ -45,6 +50,13 @@
             document.getElementById('newAccountFields').style.display = selected.value === 'new' ? 'block' : 'none';
         }
         toggleAccountMode();
+        document.getElementById('paymentForm').addEventListener('submit', function () {
+            const submit = this.querySelector('button[type="submit"]');
+            if (submit) {
+                submit.disabled = true;
+                submit.innerHTML = '<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white align-middle mr-2"></span>결제 처리 중...';
+            }
+        });
     </script>
 </div>
 {% endblock %}

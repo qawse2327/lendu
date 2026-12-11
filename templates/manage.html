@@ -13,7 +13,7 @@
             {% if not trades %}<p class="text-sm text-slate-500">진행 중인 거래가 없습니다.</p>{% endif %}
             <div class="space-y-3">
             {% for t in trades %}
-            <a href="/manage?trade_id={{ t.id }}" class="block rounded-xl border p-4 transition {{ 'border-indigo-500 bg-indigo-50' if t.id == selected_id else 'border-slate-200 bg-white hover:border-indigo-200' }}">
+            <a href="/manage?trade_id={{ t.id }}" class="block rounded-xl border border-slate-200 p-4 transition-all {{ 'border-l-4 border-l-indigo-600 bg-indigo-50/70' if t.id == selected_id else 'bg-white hover:bg-slate-50' }}">
                 <div class="mb-2 flex items-center justify-between text-xs text-slate-500"><strong class="text-indigo-700">{{ t.status }}</strong><span>{{ t.type }}</span></div>
                 <div class="font-bold text-slate-900">{{ t.item_name }}</div>
                 <div class="mt-2 text-xs text-slate-500">상대방: {{ t.partner_name }} · {{ t.days }}일 · {{ "{:,}".format(t.rental_fee) }}원</div>
@@ -31,55 +31,107 @@
             {% set tr = ns.current_trade %}{% set is_owner = (current_user.name == tr.owner_name) %}{% set is_requester = (current_user.name == tr.requester_name) %}
 
             <div class="mb-5 border-b border-slate-200 pb-5">
+                <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                        {% set step1 = tr.status not in ['결제완료','대여중','대여중 (수령완료)','반납완료','후기완료','분쟁중','보류','취소됨'] %}
+                        {% set step2 = tr.status == '결제완료' %}
+                        {% set step3 = tr.status in ['대여중','진행중','대여중 (수령완료)','분쟁중','보류'] %}
+                        {% set step4 = tr.status in ['반납완료','후기완료'] %}
+                        {% set step1_done = step2 or step3 or step4 %}
+                        {% set step2_done = step3 or step4 %}
+                        {% set step3_done = step4 %}
+
+                        <div class="rounded-xl border p-3 {{ 'border-indigo-500 bg-indigo-50' if step1 else ('border-emerald-200 bg-emerald-50/70' if step1_done else 'border-slate-200 bg-white') }}">
+                            <div class="flex items-center gap-2 text-xs font-bold {{ 'text-indigo-700' if step1 or step1_done else 'text-slate-500' }}">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full {{ 'bg-indigo-600 text-white' if step1 else ('bg-emerald-500 text-white' if step1_done else 'bg-slate-200 text-slate-600') }}">{% if step1_done %}✓{% else %}1{% endif %}</span>
+                                채팅 & 조건 협의
+                            </div>
+                        </div>
+                        <div class="rounded-xl border p-3 {{ 'border-indigo-500 bg-indigo-50' if step2 else ('border-emerald-200 bg-emerald-50/70' if step2_done else 'border-slate-200 bg-white') }}">
+                            <div class="flex items-center gap-2 text-xs font-bold {{ 'text-indigo-700' if step2 or step2_done else 'text-slate-500' }}">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full {{ 'bg-indigo-600 text-white' if step2 else ('bg-emerald-500 text-white' if step2_done else 'bg-slate-200 text-slate-600') }}">{% if step2_done %}✓{% else %}2{% endif %}</span>
+                                안전결제 예치
+                            </div>
+                        </div>
+                        <div class="rounded-xl border p-3 {{ 'border-red-400 bg-red-50' if tr.status in ['분쟁중','보류'] else ('border-indigo-500 bg-indigo-50' if step3 else ('border-emerald-200 bg-emerald-50/70' if step3_done else 'border-slate-200 bg-white')) }}">
+                            <div class="flex items-center gap-2 text-xs font-bold {{ 'text-red-700' if tr.status in ['분쟁중','보류'] else ('text-indigo-700' if step3 or step3_done else 'text-slate-500') }}">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full {{ 'bg-red-600 text-white' if tr.status in ['분쟁중','보류'] else ('bg-indigo-600 text-white' if step3 else ('bg-emerald-500 text-white' if step3_done else 'bg-slate-200 text-slate-600')) }}">{% if step3_done %}✓{% else %}3{% endif %}</span>
+                                대여 · 반납 확인
+                            </div>
+                            {% if tr.status in ['분쟁중','보류'] %}<span class="mt-2 block text-[11px] font-bold text-red-700">분쟁 조정 중</span>{% endif %}
+                        </div>
+                        <div class="rounded-xl border p-3 {{ 'border-indigo-500 bg-indigo-50' if step4 else 'border-slate-200 bg-white' }}">
+                            <div class="flex items-center gap-2 text-xs font-bold {{ 'text-indigo-700' if step4 else 'text-slate-500' }}">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full {{ 'bg-indigo-600 text-white' if step4 else 'bg-slate-200 text-slate-600' }}">4</span>
+                                정산 완료 · 후기
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div><span class="mr-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white">{{ tr.status }}</span><strong class="text-lg text-slate-900">{{ tr.item_name }}</strong></div>
+                    <div><strong class="text-lg text-slate-900">{{ tr.item_name }}</strong></div>
                     <a href="/user/{{ tr.partner_name }}" class="text-sm font-semibold text-indigo-600">상대방: {{ tr.partner_name }} (프로필·후기 ↗)</a>
                 </div>
 
                 <div class="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 md:grid-cols-5">
-                    <div><strong>역할</strong><br>{{ "공급자" if is_owner else "수요자" }}</div><div><strong>기간</strong><br>{{ tr.days }}일</div><div><strong>대여료</strong><br>{{ "{:,}".format(tr.rental_fee) }}원</div><div><strong>보증금</strong><br>{{ "{:,}".format(tr.deposit) }}원</div><div><strong>장소</strong><br>{{ tr.place }}</div>
+                    <div><strong>역할</strong><br>{{ "공급자" if is_owner else "수요자" }}</div><div><strong>기간</strong><br><span class="tabular-nums">{{ tr.days }}일</span></div><div><strong>대여료</strong><br><span class="tabular-nums">{{ "{:,}".format(tr.rental_fee) }}원</span></div><div><strong>보증금</strong><br><span class="tabular-nums">{{ "{:,}".format(tr.deposit) }}원</span></div><div><strong>장소</strong><br>{{ tr.place }}</div>
                 </div>
 
                 <div class="mt-3">
-                    {% if tr.status == '결제대기' %}
-                    <span class="inline-flex rounded-full border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">[보증금 결제 전]</span>
-                    {% elif tr.status in ['결제완료', '대여중', '대여중 (수령완료)'] %}
+                    {% if tr.status not in ['결제완료','대여중','대여중 (수령완료)','반납완료','후기완료','분쟁중','보류','취소됨'] %}
+                    <span class="inline-flex rounded-full border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">[보증금 결제 전 · 안전결제 대기]</span>
+                    {% elif tr.status in ['결제완료','대여중','진행중','대여중 (수령완료)'] %}
                     <span class="inline-flex rounded-full border border-indigo-200 bg-indigo-100 px-3 py-1.5 text-xs font-bold text-indigo-700">[보증금 LENDU 안전보관 중 · 반납 시 전액 반환]</span>
-                    {% elif tr.status in ['분쟁중', '보류'] %}
+                    {% elif tr.status in ['분쟁중','보류'] %}
                     <span class="inline-flex rounded-full border border-orange-200 bg-orange-100 px-3 py-1.5 text-xs font-bold text-orange-700">[보증금 지급 보류 · 분쟁 조정 중]</span>
-                    {% elif tr.status in ['반납완료', '후기완료'] %}
+                    {% elif tr.status in ['반납완료','후기완료'] %}
                     <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700">[보증금 전액 반환 완료 · 대여료 정산 완료]</span>
                     {% endif %}
                 </div>
 
-                {% if tr.status in ['채팅중', '요청됨'] %}
-                <form method="POST" action="/trade/{{ tr.id }}/update_terms" class="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <span class="mr-1 text-xs font-bold text-slate-700">조건 조율</span>
-                    <input type="number" name="days" value="{{ tr.days }}" min="1" title="대여 일수" class="w-20 px-3 py-2 border border-slate-300 rounded-lg">
-                    <input type="number" name="rental_fee" value="{{ tr.rental_fee }}" min="0" title="대여료" class="w-28 px-3 py-2 border border-slate-300 rounded-lg">
-                    <input type="text" name="place" value="{{ tr.place }}" placeholder="거래 장소" class="min-w-40 flex-1 px-3 py-2 border border-slate-300 rounded-lg">
-                    <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">조건 변경</button>
-                </form>
-                {% endif %}
-
                 <div class="mt-4 flex flex-wrap gap-2">
-                    {% if tr.status == '채팅중' and is_requester %}<form method="POST" action="/trade/{{ tr.id }}/request_rent"><button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">대여 요청하기</button></form>{% endif %}
-                    {% if tr.status == '요청됨' %}{% if (tr.type == '빌려주세요 요청' and is_owner) or (tr.type == '빌려드릴게요 요청' and is_requester) %}<form method="POST" action="/trade/{{ tr.id }}/accept"><button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">요청 수락하기</button></form>{% endif %}{% endif %}
-                    {% if tr.status == '결제대기' and is_requester %}<a href="/payment/{{ tr.id }}"><button type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">결제하기 ({{ "{:,}".format(tr.rental_fee + tr.deposit) }}원)</button></a>{% endif %}
-                    {% if tr.status in ['결제완료', '대여중 (수령완료)', '반납완료', '후기완료'] %}<a href="/payment/receipt/{{ tr.id }}"><button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">결제 영수증 보기</button></a>{% endif %}
-                    {% if tr.status == '결제완료' and is_requester %}<form method="POST" action="/trade/{{ tr.id }}/receive"><button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">물품 수령 완료</button></form>{% endif %}
-                    {% if tr.status == '대여중 (수령완료)' and is_owner %}<form method="POST" action="/trade/{{ tr.id }}/return"><button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">물품 반납 완료 확인</button></form>{% endif %}
-                    {% if tr.status == '반납완료' %}<a href="/review/{{ tr.id }}"><button type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">거래 후기 작성</button></a>{% endif %}
-                    {% if tr.status in ['채팅중', '요청됨', '결제대기'] %}<form method="POST" action="/trade/{{ tr.id }}/cancel" onsubmit="return confirm('거래를 취소/거절하시겠습니까? 게시물 상태가 원상복구됩니다.');"><button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-500">거래 취소/거절</button></form>{% endif %}
-                    {% if tr.status in ['대여중 (수령완료)', '반납완료', '분쟁중'] %}<a href="/trade/{{ tr.id }}/dispute"><button type="button" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600">{{ "분쟁 접수 내역 확인" if tr.status == "분쟁중" else "파손·연체 신고 (보증금 보류)" }}</button></a>{% endif %}
+                    {% if tr.status not in ['결제완료','대여중','대여중 (수령완료)','반납완료','후기완료','분쟁중','보류','취소됨'] %}
+                    {% if is_owner %}<button type="button" id="toggleTermsButton" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-indigo-300">조건 변경</button>
+                    <span class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700">상대방(수요자)의 안전결제를 기다리는 중입니다</span>
+                    {% endif %}
+                    {% if is_requester %}<span class="rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700">공급자가 확정한 거래 조건 확인 후 안전결제를 진행해 주세요</span>
+                    <a href="{{ url_for('payment', trade_id=tr.id) }}"><button type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">안전결제 진행하기 (에스크로)</button></a>
+                    {% endif %}
+                    {% endif %}
+
+                    {% if tr.status in ['결제완료','대여중','진행중','대여중 (수령완료)'] %}
+                    <a href="{{ url_for('payment_receipt', trade_id=tr.id) }}"><button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">결제 영수증 보기</button></a>
+                    {% if tr.status in ['대여중','결제완료','진행중','대여중 (수령완료)'] %}
+                    <a href="/trade/{{ tr.id }}/dispute" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600">파손·연체 신고 (보증금 보류)</a>
+                    {% endif %}
+                    {% if is_owner %}
+                    <form method="POST" action="{{ url_for('confirm_trade_return', trade_id=tr.id) }}" data-confirm="물품 반납과 보증금 반환 정산을 진행하시겠습니까?">
+                        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">반납 확인 (보증금 반환)</button>
+                    </form>
+                    {% endif %}
+                    {% if is_requester %}
+                    <span class="rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700">물품 반납 후 공급자(빌려준 사람)가 '반납 확인'을 누르면 예치된 보증금이 전액 자동 반환됩니다.</span>
+                    <span class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">반납 확인 공급자: {{ tr.owner_name }}</span>
+                    {% endif %}
+                    {% endif %}
+
+                    {% if tr.status in ['반납완료','후기완료'] %}
+                    <a href="{{ url_for('payment_receipt', trade_id=tr.id) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">결제 영수증 보기</a>
+                    {% if has_reviewed %}
+                    <span class="inline-flex rounded-lg bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-700">후기 작성 완료</span>
+                    {% else %}
+                    <button type="button" data-open-review-modal class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">거래 후기 작성</button>
+                    {% endif %}
+                    {% endif %}
                 </div>
             </div>
 
             <div id="chatBox" class="h-96 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 mb-3">
                 {% for c in chats %}
                     {% if c.sender in ['시스템', 'system'] or c.text.startswith('[시스템 알림]') %}<div class="my-3 flex justify-center"><span class="max-w-[85%] rounded-full border border-indigo-100 bg-slate-200 px-4 py-2 text-center text-xs font-semibold text-slate-700">{{ c.text }}</span></div>
-                    {% elif c.sender == current_user.name %}<div class="my-3 text-right"><div class="mb-1 text-xs text-slate-500">나</div><span class="inline-block max-w-[70%] rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-2 text-left text-sm text-white">{{ c.text }}</span></div>
-                    {% else %}<div class="my-3 text-left"><div class="mb-1 text-xs text-slate-500">{{ c.sender }}</div><span class="inline-block max-w-[70%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700">{{ c.text }}</span></div>{% endif %}
+                    {% elif c.sender == current_user.name %}<div class="my-3 text-right"><div class="mb-1 text-xs text-slate-500">나</div><span class="inline-block max-w-[70%] rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-2.5 text-left text-sm leading-relaxed text-white shadow-xs">{{ c.text }}</span></div>
+                    {% else %}<div class="my-3 text-left"><div class="mb-1 text-xs text-slate-500">{{ c.sender }}</div><span class="inline-block max-w-[70%] rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-2.5 text-sm leading-relaxed text-slate-800 shadow-xs">{{ c.text }}</span></div>{% endif %}
                 {% endfor %}
             </div>
 
@@ -93,8 +145,165 @@
     </section>
 </div>
 
+<div id="confirmModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <h3 class="text-lg font-bold tracking-tight text-slate-900">진행을 확인해주세요</h3>
+        <p id="confirmText" class="mt-2 text-sm leading-relaxed text-slate-600">선택한 거래를 진행하시겠습니까?</p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" id="confirmCancel" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">취소</button>
+            <button type="button" id="confirmAccept" class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">확인</button>
+        </div>
+    </div>
+</div>
+
+{% if ns.current_trade %}
+{% set tr = ns.current_trade %}
+<div id="reviewModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/40 px-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="mb-5">
+            <h3 class="text-lg font-bold text-slate-900">거래 후기 작성</h3>
+            <p class="mt-1 text-sm text-slate-500"><strong class="text-slate-700">{{ tr.partner_name }}</strong>님과의 <strong class="text-slate-700">{{ tr.item_name }}</strong> 거래는 어떠셨나요?</p>
+        </div>
+        <form method="POST" action="{{ url_for('review', trade_id=tr.id) }}">
+            <fieldset class="mb-5">
+                <legend class="mb-2 text-sm font-bold text-slate-700">별점</legend>
+                <div class="flex gap-2">
+                    {% for score in [1,2,3,4,5] %}
+                    <label class="cursor-pointer">
+                        <input type="radio" name="rating" value="{{ score }}" class="peer sr-only" {{ 'checked' if score == 5 else '' }}>
+                        <span class="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-lg text-slate-400 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white">★</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <fieldset class="mb-5">
+                <legend class="mb-2 text-sm font-bold text-slate-700">매너 태그</legend>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {% for tag in ['시간 약속을 잘 지켜요','물건 상태가 깨끗해요','응답이 빨라요','친절해요'] %}
+                    <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                        <input type="checkbox" name="tags" value="{{ tag }}" class="h-4 w-4 rounded border-slate-300 text-indigo-600">
+                        {{ tag }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <label class="mb-2 block text-sm font-bold text-slate-700" for="reviewComment">한줄 후기</label>
+            <textarea id="reviewComment" name="comment" required rows="3" placeholder="거래 경험을 간단히 남겨주세요" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"></textarea>
+
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" id="reviewCancel" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">취소</button>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">후기 등록하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
 <script>
 const chatBox = document.getElementById("chatBox");
 if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
+const toggleTermsButton = document.getElementById("toggleTermsButton");
+const termsPanel = document.getElementById("termsPanel");
+if (toggleTermsButton && termsPanel) {
+    toggleTermsButton.addEventListener("click", () => {
+        if (termsPanel.classList.contains("hidden")) {
+            termsPanel.classList.remove("hidden");
+            termsPanel.classList.add("grid");
+            toggleTermsButton.textContent = "조건 변경 닫기";
+        } else {
+            termsPanel.classList.add("hidden");
+            termsPanel.classList.remove("grid");
+            toggleTermsButton.textContent = "조건 변경";
+        }
+    });
+}
+
+const modal = document.getElementById("confirmModal");
+const confirmText = document.getElementById("confirmText");
+let pendingForm = null;
+
+document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        pendingForm = form;
+        confirmText.textContent = form.dataset.confirm;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    });
+});
+
+document.getElementById('confirmCancel').addEventListener('click', () => {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    pendingForm = null;
+});
+
+document.getElementById('confirmAccept').addEventListener('click', () => {
+    if (!pendingForm) return;
+    const button = pendingForm.querySelector('button[type="submit"]');
+    if (button) {
+        button.disabled = true;
+        button.innerHTML = '<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white align-middle mr-2"></span>제출 중...';
+    }
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    pendingForm.submit();
+});
+
+document.querySelectorAll('form').forEach((form) => {
+    form.addEventListener('submit', () => {
+        if (form.dataset.confirm) return;
+        const button = form.querySelector('button[type="submit"]');
+        if (button && !button.disabled) {
+            setTimeout(() => {
+                button.disabled = true;
+                button.textContent = '제출 중...';
+            }, 0);
+        }
+    });
+});
+
+const managePriceInput = document.getElementById("managePriceInput");
+const manageDepositInput = document.getElementById("manageDepositInput");
+function recommendManageDeposit(ratio) {
+    if (!managePriceInput || !manageDepositInput) return;
+    const price = Math.max(0, Number(managePriceInput.value || 0));
+    if (price === 0) {
+        manageDepositInput.value = 0;
+        return;
+    }
+    manageDepositInput.value = Math.min(50000, Math.max(3000, Math.round(price * ratio)));
+}
+if (managePriceInput) managePriceInput.addEventListener("input", () => recommendManageDeposit(1.5));
+document.querySelectorAll(".manage-deposit-chip").forEach((chip) => {
+    chip.addEventListener("click", () => recommendManageDeposit(Number(chip.dataset.depositRatio)));
+});
+
+const reviewModal = document.getElementById("reviewModal");
+const reviewCancel = document.getElementById("reviewCancel");
+document.querySelectorAll('[data-open-review-modal]').forEach((button) => {
+    button.addEventListener('click', () => {
+        if (!reviewModal) return;
+        reviewModal.classList.remove('hidden');
+        reviewModal.classList.add('flex');
+    });
+});
+if (reviewCancel && reviewModal) {
+    reviewCancel.addEventListener('click', () => {
+        reviewModal.classList.add('hidden');
+        reviewModal.classList.remove('flex');
+    });
+}
+if (reviewModal) {
+    reviewModal.addEventListener('click', (event) => {
+        if (event.target === reviewModal) {
+            reviewModal.classList.add('hidden');
+            reviewModal.classList.remove('flex');
+        }
+    });
+}
 </script>
 {% endblock %}

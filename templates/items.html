@@ -24,19 +24,22 @@
 
 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
     {% for item in items %}
-    <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <article class="group cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md">
         <a href="/items/{{ item.id }}" class="block">
             {% if item.image_filename %}
-            <img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" class="h-44 w-full object-cover">
+            <div class="h-44 overflow-hidden bg-slate-100"><img src="/static/uploads/{{ item.image_filename }}" alt="{{ item.name }}" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"></div>
             {% else %}
             <div class="flex h-44 items-center justify-center border-b border-slate-100 bg-slate-100 text-sm text-slate-400">사진</div>
             {% endif %}
         </a>
         <div class="p-4">
-            <div class="mb-2 text-xs text-slate-500">[{{ item.category }}] 공급자: <a href="/user/{{ item.owner }}" class="font-bold text-slate-700">{{ item.owner }}</a></div>
+            <div class="mb-2 text-xs leading-relaxed text-slate-500">[{{ item.category }}] 공급자: <a href="/user/{{ item.owner }}" class="font-bold text-slate-700">{{ item.owner }}</a></div>
             <a href="/items/{{ item.id }}" class="block">
-                <div class="mb-2"><span class="mr-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{{ item.status }}</span><strong class="text-slate-900">{{ item.name }}</strong></div>
-                <div class="text-sm font-bold text-indigo-600">대여일 당 {{ "{:,}".format(item.price) }}원</div>
+                <div class="mb-2">
+                    <span class="mr-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium {{ 'bg-emerald-50 text-emerald-700' if item.status == '대여가능' else 'bg-indigo-50 text-indigo-700' }}"><span class="h-1.5 w-1.5 rounded-full {{ 'bg-emerald-500' if item.status == '대여가능' else 'bg-indigo-500' }}"></span>{{ item.status }}</span>
+                    <strong class="tracking-tight text-slate-900">{{ item.name }}</strong>
+                </div>
+                <div class="tabular-nums text-sm font-bold text-indigo-600">대여일 당 {{ "{:,}".format(item.price) }}원</div>
             </a>
         </div>
     </article>
